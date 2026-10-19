@@ -1,0 +1,13 @@
+# Dependencias
+node_modules/
+
+# Archivos generados
+dist/
+
+# Variables de entorno
+.env
+.env.*
+!.env.example
+
+# Archivos de registro
+*.log
