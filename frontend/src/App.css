@@ -171,6 +171,46 @@ main {
   margin-bottom: 20px;
 }
 
+/* Botón para añadir productos */
+.boton-agregar {
+  background-color: #d9b66f;
+  color: #101b2c;
+  border: none;
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin-top: 16px;
+  width: 100%;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.boton-agregar:hover {
+  background-color: #f0cb83;
+}
+
+/* Contador del carrito */
+.icono-boton {
+  position: relative;
+}
+
+.contador-carrito {
+  position: absolute;
+  top: -5px;
+  right: -8px;
+  background-color: #d9b66f;
+  color: #101b2c;
+  border-radius: 50%;
+  min-width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: bold;
+}
+
 #root {
   min-height: 100vh;
   display: flex;

@@ -1,0 +1,99 @@
+header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 24px;
+  padding: 24px 6%;
+  background-color: #23344b;
+  border-bottom: 2px solid #d9b66f;
+}
+
+header h1 {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #d9b66f;
+  font-size: 1.8rem;
+  letter-spacing: 1px;
+}
+
+header nav {
+  display: flex;
+  grid-column: 1;
+  grid-row: 2;
+  flex-wrap: wrap;
+  gap: 24px;
+}
+
+header nav a {
+  color: #f5f6f8;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+header nav a:hover,
+header nav a:focus-visible {
+  color: #d9b66f;
+}
+
+.acciones {
+  grid-column: 2;
+  grid-row: 2;
+  display: flex;
+  align-items: center;
+  justify-self: end;
+  gap: 20px;
+}
+
+.icono-boton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  color: #f5f6f8;
+  padding: 6px;
+  cursor: pointer;
+}
+
+.icono-boton:hover {
+  color: #d9b66f;
+}
+
+.icono-boton:focus-visible {
+  outline: 2px solid #d9b66f;
+  outline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+  .productos {
+    grid-template-columns: 1fr;
+  }
+
+  /* Nombre de la tienda */
+  header h1 {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  /* Iconos de usuario y carrito */
+  .acciones {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    align-self: center;
+  }
+
+  /* Menú de navegación */
+  header nav {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    gap: 12px;
+    margin-top: 0;
+  }
+
+  header nav a {
+    font-size: 0.85rem;
+  }
+}

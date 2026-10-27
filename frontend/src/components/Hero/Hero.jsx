@@ -1,0 +1,13 @@
+import "./Hero.css";
+
+function Hero() {
+  return (
+    <section className="hero">
+      <h2>Tu próxima aventura comienza aquí</h2>
+
+      <p>Descubre nuestra selección de juegos de mesa y merchandising</p>
+    </section>
+  );
+}
+
+export default Hero;
