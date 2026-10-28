@@ -4,15 +4,19 @@ header {
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
-  gap: 24px;
-  padding: 24px 6%;
+  row-gap: 0px;
+  padding: 1px 5%;
   background-color: #23344b;
   border-bottom: 2px solid #d9b66f;
+  position: sticky;
+  top: 0;
+  z-index: 100;
 }
 
 header h1 {
   grid-column: 1 / -1;
-  margin: 0;
+  margin: 0 0 -15px 0;
+  line-height: 1;
   color: #d9b66f;
   font-size: 1.8rem;
   letter-spacing: 1px;
@@ -23,7 +27,7 @@ header nav {
   grid-column: 1;
   grid-row: 2;
   flex-wrap: wrap;
-  gap: 24px;
+  gap: 32px;
 }
 
 header nav a {
@@ -66,9 +70,26 @@ header nav a:focus-visible {
   outline-offset: 3px;
 }
 
+/* Identidad visual Nexus Games */
+.logo-nexus {
+  display: block;
+  width: 260px;
+  max-width: 100%;
+  height: auto;
+}
+
 @media (max-width: 600px) {
   .productos {
     grid-template-columns: 1fr;
+  }
+
+  .logo-nexus {
+    width: 185px;
+  }
+
+  header {
+    padding: 8px 4%;
+    row-gap: 6px;
   }
 
   /* Nombre de la tienda */
@@ -91,6 +112,7 @@ header nav a:focus-visible {
     grid-row: 2;
     gap: 12px;
     margin-top: 0;
+    width: 185px;
   }
 
   header nav a {

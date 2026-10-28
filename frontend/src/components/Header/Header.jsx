@@ -1,10 +1,16 @@
 import { UserRound, ShoppingCart } from "lucide-react";
 import "./Header.css";
 
-function Header({ cantidadCarrito }) {
+function Header({ cantidadCarrito, carritoAbierto, onToggleCarrito }) {
   return (
     <header>
-      <h1>Nexus Games</h1>
+      <h1>
+        <img
+          src="/nexus-games-logo.png"
+          alt="Nexus Games"
+          className="logo-nexus"
+        />
+      </h1>
 
       <nav>
         <a href="#inicio">Inicio</a>
@@ -21,7 +27,14 @@ function Header({ cantidadCarrito }) {
           <UserRound size={26} />
         </button>
 
-        <button type="button" className="icono-boton" aria-label="Ver carrito">
+        <button
+          type="button"
+          className="icono-boton"
+          aria-label="Ver carrito"
+          aria-expanded={carritoAbierto}
+          aria-controls="panel-carrito"
+          onClick={onToggleCarrito}
+        >
           <ShoppingCart size={26} />
 
           {cantidadCarrito > 0 && (

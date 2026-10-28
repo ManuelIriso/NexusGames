@@ -6,6 +6,7 @@ import Header from "./components/Header/Header";
 import Hero from "./components/Hero/Hero";
 import ProductList from "./components/ProductList/ProductList";
 import Footer from "./components/Footer/Footer";
+import CartPanel from "./components/CartPanel/CartPanel";
 
 // Importación de datos
 import productos from "./data/productos";
@@ -13,14 +14,16 @@ import productos from "./data/productos";
 function App() {
   // Estado del carrito
   const [carrito, setCarrito] = useState(() => {
-    const carritoGuardado = localStorage.getItem("nexusGamesCarrito");
-
     try {
+      const carritoGuardado = localStorage.getItem("nexusGamesCarrito");
+
       return carritoGuardado ? JSON.parse(carritoGuardado) : [];
     } catch {
       return [];
     }
   });
+
+  const [carritoAbierto, setCarritoAbierto] = useState(false);
 
   // Guardar el carrito en localStorage cuando cambie
   useEffect(() => {
@@ -32,10 +35,55 @@ function App() {
     setCarrito((carritoAnterior) => [...carritoAnterior, producto]);
   }
 
+  function eliminarDelCarrito(id) {
+    setCarrito((carritoAnterior) =>
+      carritoAnterior.filter((producto) => producto.id !== id),
+    );
+  }
+
+  function sumarUnidad(id) {
+    setCarrito((carritoAnterior) => {
+      const producto = carritoAnterior.find((item) => item.id === id);
+
+      if (!producto) {
+        return carritoAnterior;
+      }
+
+      return [...carritoAnterior, producto];
+    });
+  }
+
+  function restarUnidad(id) {
+    setCarrito((carritoAnterior) => {
+      const indice = carritoAnterior.findIndex((item) => item.id === id);
+
+      if (indice === -1) {
+        return carritoAnterior;
+      }
+
+      return carritoAnterior.filter(
+        (producto, posicion) => posicion !== indice,
+      );
+    });
+  }
+
   // Estructura principal de la aplicación
   return (
     <>
-      <Header cantidadCarrito={carrito.length} />
+      <Header
+        cantidadCarrito={carrito.length}
+        carritoAbierto={carritoAbierto}
+        onToggleCarrito={() => setCarritoAbierto((abierto) => !abierto)}
+      />
+
+      <CartPanel
+        abierto={carritoAbierto}
+        carrito={carrito}
+        onCerrar={() => setCarritoAbierto(false)}
+        onEliminar={eliminarDelCarrito}
+        onSumar={sumarUnidad}
+        onRestar={restarUnidad}
+      />
 
       <main id="inicio">
         <Hero />

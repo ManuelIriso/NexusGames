@@ -1,0 +1,247 @@
+.panel-carrito {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: 380px;
+  max-width: 100%;
+  height: 100vh;
+  background-color: #23344b;
+  color: #f5f6f8;
+  border-left: 2px solid #d9b66f;
+  box-shadow: -8px 0 24px rgba(0, 0, 0, 0.35);
+  padding: 24px 20px;
+  z-index: 1000;
+  overflow-y: auto;
+  transform: translateX(100%);
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    transform 650ms ease,
+    visibility 0s linear 350ms;
+}
+/* Estado visible del carrito */
+.panel-carrito.abierto {
+  transform: translateX(0);
+  visibility: visible;
+  pointer-events: auto;
+
+  transition:
+    transform 650ms ease,
+    visibility 0s;
+}
+
+.panel-carrito-cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #34465c;
+}
+
+.panel-carrito-cabecera h2 {
+  margin: 0;
+  font-size: 1.4rem;
+  color: #d9b66f;
+}
+
+.cerrar-carrito {
+  background: transparent;
+  border: none;
+  color: #f5f6f8;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+}
+
+.cerrar-carrito:hover,
+.cerrar-carrito:focus-visible {
+  color: #d9b66f;
+}
+
+.carrito-lista {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.carrito-item {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 14px 0;
+  border-bottom: 1px solid #34465c;
+}
+
+.carrito-item img {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  background-color: #ffffff;
+  border-radius: 8px;
+  padding: 6px;
+  flex-shrink: 0;
+}
+
+.carrito-item h3 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+  color: #f5f6f8;
+}
+
+.carrito-item p {
+  margin: 0;
+  color: #d9b66f;
+  font-weight: 700;
+}
+
+.carrito-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 2px solid #d9b66f;
+  font-size: 1.1rem;
+}
+
+.carrito-total strong {
+  color: #d9b66f;
+  font-size: 1.2rem;
+}
+
+.panel-carrito > p {
+  margin: 0;
+  color: #f5f6f8;
+  line-height: 1.5;
+}
+
+.panel-carrito-cabecera h2 {
+  font-size: 1.2rem;
+}
+
+.carrito-item {
+  align-items: flex-start;
+}
+
+.carrito-item img {
+  width: 64px;
+  height: 64px;
+}
+
+/* Botón para eliminar un producto */
+.eliminar-producto {
+  background: transparent;
+  border: none;
+  color: #d1d5db;
+  cursor: pointer;
+  padding: 8px;
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 6px;
+}
+
+/* Efecto al pasar el ratón */
+.eliminar-producto:hover {
+  color: #ff6b6b;
+  background-color: rgba(255, 107, 107, 0.1);
+}
+
+/* Accesibilidad al navegar con teclado */
+.eliminar-producto:focus-visible {
+  outline: 2px solid #d9b66f;
+  outline-offset: 2px;
+}
+/* Cantidad de unidades de cada producto */
+/* Información del producto */
+.carrito-item-info {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Contenedor de los controles de cantidad */
+.controles-cantidad {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+/* Botones + y - */
+.controles-cantidad button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  background-color: #34465c;
+  color: #f5f6f8;
+  border: 1px solid #526278;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+/* Efecto hover */
+.controles-cantidad button:hover {
+  background-color: #d9b66f;
+  color: #101b2c;
+}
+
+/* Accesibilidad con teclado */
+.controles-cantidad button:focus-visible {
+  outline: 2px solid #d9b66f;
+  outline-offset: 2px;
+}
+
+/* Número de unidades */
+.controles-cantidad span {
+  min-width: 18px;
+  text-align: center;
+  font-weight: 700;
+}
+
+/* Botón seguir comprando */
+.seguir-comprando {
+  width: 100%;
+  margin-top: 20px;
+  padding: 14px;
+  background-color: #d9b66f;
+  color: #101b2c;
+  border: none;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 200ms ease;
+}
+
+/* Efecto al pasar el ratón */
+.seguir-comprando:hover {
+  background-color: #f0cb83;
+}
+
+/* Accesibilidad al navegar con teclado */
+.seguir-comprando:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+  .panel-carrito {
+    width: 100%;
+    padding: 20px 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel-carrito,
+  .panel-carrito.abierto {
+    transition: none;
+  }
+}
