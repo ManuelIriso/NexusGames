@@ -8,6 +8,8 @@ function CartPanel({
   onEliminar,
   onSumar,
   onRestar,
+  onVerCarrito,
+  onPagar,
 }) {
   //Calcular el precio total de los productos
   const total = carrito.reduce(
@@ -101,6 +103,12 @@ function CartPanel({
             <span>Total:</span>
             <strong>{total.toFixed(2)} €</strong>
           </div>
+          <button type="button" className="ver-carrito" onClick={onVerCarrito}>
+            Ver carrito
+          </button>
+          <button type="button" className="pagar-carrito" onClick={onPagar}>
+            Pagar
+          </button>
         </>
       )}
       <button type="button" className="seguir-comprando" onClick={onCerrar}>

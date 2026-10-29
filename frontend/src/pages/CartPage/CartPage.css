@@ -1,0 +1,234 @@
+.pagina-carrito {
+  width: 100%;
+  padding: 20px 0 40px;
+}
+
+.pagina-carrito h1 {
+  color: #d9b66f;
+  font-size: 2rem;
+  margin-bottom: 30px;
+}
+
+.pagina-carrito-contenido {
+  background-color: #23344b;
+  border: 1px solid #34465c;
+  border-radius: 12px;
+  padding: 30px;
+}
+
+.volver-tienda {
+  display: inline-block;
+  margin-top: 20px;
+  padding: 12px 20px;
+  background-color: #d9b66f;
+  color: #101b2c;
+  text-decoration: none;
+  font-weight: 700;
+  border-radius: 8px;
+}
+
+.volver-tienda:hover {
+  background-color: #f0cb83;
+}
+
+/* Distribución de la página del carrito */
+.pagina-carrito-contenido {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+/* Lista de productos */
+.pagina-carrito-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Producto individual */
+.pagina-carrito-item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 0;
+  border-bottom: 1px solid #45566c;
+}
+
+.pagina-carrito-imagen {
+  width: 90px;
+  height: 90px;
+  object-fit: contain;
+  background-color: white;
+  border-radius: 8px;
+  padding: 8px;
+  flex-shrink: 0;
+}
+
+/* Información del producto */
+.pagina-carrito-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.pagina-carrito-info h2 {
+  margin: 0 0 8px;
+  font-size: 1.1rem;
+}
+
+.pagina-carrito-info p {
+  margin: 6px 0;
+  color: #d9b66f;
+}
+
+.pagina-carrito-info .pagina-carrito-subtotal-producto {
+  color: #d1d5db;
+  font-size: 0.9rem;
+  margin-top: 12px;
+}
+
+/* Controles de cantidad */
+.pagina-carrito-cantidad {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.pagina-carrito-cantidad button {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #34465c;
+  color: white;
+  border: 1px solid #526278;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.pagina-carrito-cantidad button:hover {
+  background-color: #d9b66f;
+  color: #101b2c;
+}
+
+.pagina-carrito-cantidad span {
+  font-weight: 700;
+  min-width: 20px;
+  text-align: center;
+}
+
+/* Eliminar producto */
+.pagina-carrito-eliminar {
+  background: transparent;
+  border: none;
+  color: #d1d5db;
+  cursor: pointer;
+  padding: 8px;
+  flex-shrink: 0;
+}
+
+.pagina-carrito-eliminar:hover {
+  color: #ff6b6b;
+}
+
+/* Resumen de compra */
+.pagina-carrito-resumen {
+  background-color: #101b2c;
+  border: 1px solid #34465c;
+  border-radius: 10px;
+  padding: 20px;
+}
+
+.pagina-carrito-resumen h2 {
+  font-size: 1.2rem;
+  color: #d9b66f;
+  margin: 0 0 20px;
+}
+
+.pagina-carrito-resumen-fila,
+.pagina-carrito-resumen-total {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid #34465c;
+}
+
+.pagina-carrito-resumen-total {
+  margin-top: 15px;
+  border-top: 2px solid #d9b66f;
+  border-bottom: none;
+  font-weight: 700;
+}
+
+.pagina-carrito-resumen-total strong {
+  color: #d9b66f;
+}
+
+/* Adaptación responsive */
+@media (max-width: 760px) {
+  .pagina-carrito-contenido {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .pagina-carrito-contenido {
+    padding: 16px;
+  }
+
+  .pagina-carrito-item {
+    gap: 10px;
+  }
+
+  .pagina-carrito-imagen {
+    width: 65px;
+    height: 65px;
+  }
+
+  .pagina-carrito-info h2 {
+    font-size: 1rem;
+  }
+}
+
+/* Acceso directo al checkout */
+.pagar-carrito {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  padding: 14px;
+  background-color: #d9b66f;
+  color: #101b2c;
+  border: none;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pagar-carrito:hover {
+  background-color: #f0cb83;
+}
+
+.pagar-carrito:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+}
+
+.pagina-carrito-finalizar {
+  display: block;
+  margin-top: 20px;
+  padding: 14px;
+  background-color: #d9b66f;
+  color: #101b2c;
+  border-radius: 8px;
+  text-decoration: none;
+  font-weight: 700;
+  text-align: center;
+}
+
+.pagina-carrito-finalizar:hover {
+  background-color: #f0cb83;
+}

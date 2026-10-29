@@ -1,5 +1,8 @@
 import { useState, useEffect } from "react";
 import "./App.css";
+import { Routes, Route, useNavigate } from "react-router";
+import CartPage from "./pages/CartPage/CartPage";
+import CheckoutPage from "./pages/CheckoutPage/CheckoutPage";
 
 // Importación de componentes
 import Header from "./components/Header/Header";
@@ -12,6 +15,7 @@ import CartPanel from "./components/CartPanel/CartPanel";
 import productos from "./data/productos";
 
 function App() {
+  const navigate = useNavigate();
   // Estado del carrito
   const [carrito, setCarrito] = useState(() => {
     try {
@@ -67,6 +71,19 @@ function App() {
     });
   }
 
+  function verCarrito() {
+    setCarritoAbierto(false);
+    navigate("/carrito");
+  }
+  function irAPagar() {
+    if (carrito.length === 0) {
+      return;
+    }
+
+    setCarritoAbierto(false);
+    navigate("/checkout");
+  }
+
   // Estructura principal de la aplicación
   return (
     <>
@@ -83,15 +100,42 @@ function App() {
         onEliminar={eliminarDelCarrito}
         onSumar={sumarUnidad}
         onRestar={restarUnidad}
+        onVerCarrito={verCarrito}
+        onPagar={irAPagar}
       />
 
       <main id="inicio">
-        <Hero />
+        <Routes>
+          <Route
+            path="/"
+            element={
+              <>
+                <Hero />
 
-        <ProductList
-          productos={productos}
-          agregarAlCarrito={agregarAlCarrito}
-        />
+                <ProductList
+                  productos={productos}
+                  agregarAlCarrito={agregarAlCarrito}
+                />
+              </>
+            }
+          />
+
+          <Route
+            path="/carrito"
+            element={
+              <CartPage
+                carrito={carrito}
+                onSumar={sumarUnidad}
+                onRestar={restarUnidad}
+                onEliminar={eliminarDelCarrito}
+              />
+            }
+          />
+          <Route
+            path="/checkout"
+            element={<CheckoutPage carrito={carrito} />}
+          />
+        </Routes>
       </main>
 
       <Footer />

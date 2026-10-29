@@ -1,0 +1,68 @@
+.pagina-checkout {
+  width: 100%;
+  padding: 20px 0 40px;
+}
+
+.pagina-checkout h1 {
+  color: #d9b66f;
+  font-size: 2rem;
+  margin-bottom: 30px;
+}
+
+.checkout-contenido {
+  background-color: #23344b;
+  border: 1px solid #34465c;
+  border-radius: 12px;
+  padding: 30px;
+  max-width: 700px;
+  margin: 0 auto;
+}
+
+.checkout-contenido h2 {
+  color: #d9b66f;
+  margin-top: 0;
+}
+
+.checkout-subtotal {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  border-top: 1px solid #526278;
+  margin-top: 20px;
+  padding-top: 20px;
+  font-size: 1.2rem;
+}
+
+.checkout-subtotal strong {
+  color: #d9b66f;
+}
+
+.checkout-aviso {
+  margin: 25px 0;
+  padding: 15px;
+  background-color: #101b2c;
+  border-radius: 8px;
+  color: #d1d5db;
+  line-height: 1.6;
+}
+
+.checkout-volver {
+  display: inline-block;
+  margin-top: 16px;
+  padding: 12px 20px;
+  background-color: #d9b66f;
+  color: #101b2c;
+  border-radius: 8px;
+  text-decoration: none;
+  font-weight: 700;
+}
+
+.checkout-volver:hover {
+  background-color: #f0cb83;
+}
+
+@media (max-width: 600px) {
+  .checkout-contenido {
+    padding: 20px;
+  }
+}

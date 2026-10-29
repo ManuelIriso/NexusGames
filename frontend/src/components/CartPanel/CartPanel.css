@@ -245,3 +245,28 @@
     transition: none;
   }
 }
+
+/* Acceso a la página completa del carrito */
+.ver-carrito {
+  display: block;
+  width: 100%;
+  margin-top: 16px;
+  padding: 12px;
+  background-color: transparent;
+  color: #d9b66f;
+  border: 1px solid #d9b66f;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 200ms ease;
+}
+
+.ver-carrito:hover {
+  background-color: rgba(217, 182, 111, 0.12);
+}
+
+.ver-carrito:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+}
