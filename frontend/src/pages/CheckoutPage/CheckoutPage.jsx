@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import "./CheckoutPage.css";
+import { agruparProductos } from "../../utils/carritoUtils";
 
 function CheckoutPage({ carrito }) {
   // Calcular el subtotal de los productos
@@ -13,6 +14,8 @@ function CheckoutPage({ carrito }) {
       style: "currency",
       currency: "EUR",
     });
+
+  const carritoAgrupado = agruparProductos(carrito);
 
   return (
     <section className="pagina-checkout">
@@ -29,9 +32,26 @@ function CheckoutPage({ carrito }) {
       ) : (
         <div className="checkout-contenido">
           <h2>Resumen de tu pedido</h2>
-
           <p>Artículos: {carrito.length}</p>
+          <ul className="checkout-lista-productos">
+            {carritoAgrupado.map((producto) => (
+              <li key={producto.id} className="checkout-item-producto">
+                <img src={producto.imagen} alt={producto.nombre} />
 
+                <div className="checkout-info-producto">
+                  <h3>{producto.nombre}</h3>
+
+                  <p>
+                    {formatearPrecio(producto.precio)} × {producto.cantidad}
+                  </p>
+                </div>
+
+                <strong>
+                  {formatearPrecio(Number(producto.precio) * producto.cantidad)}
+                </strong>
+              </li>
+            ))}
+          </ul>
           <div className="checkout-subtotal">
             <span>Subtotal:</span>
             <strong>{formatearPrecio(subtotal)}</strong>
@@ -41,7 +61,6 @@ function CheckoutPage({ carrito }) {
             El pago online estará disponible cuando integremos la pasarela de
             pago con el backend.
           </p>
-
           <Link to="/carrito" className="checkout-volver">
             Volver al carrito
           </Link>

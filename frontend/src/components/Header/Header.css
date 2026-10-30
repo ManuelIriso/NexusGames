@@ -70,6 +70,12 @@ header nav a:focus-visible {
   outline-offset: 3px;
 }
 
+/* Evitar el recuadro al pulsar con el ratón */
+.icono-boton:focus:not(:focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
+
 /* Identidad visual Nexus Games */
 .logo-nexus {
   display: block;
@@ -79,10 +85,6 @@ header nav a:focus-visible {
 }
 
 @media (max-width: 600px) {
-  .productos {
-    grid-template-columns: 1fr;
-  }
-
   .logo-nexus {
     width: 185px;
   }

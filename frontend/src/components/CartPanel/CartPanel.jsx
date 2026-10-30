@@ -1,5 +1,6 @@
 import { X, Trash2, Plus, Minus } from "lucide-react";
 import "./CartPanel.css";
+import { agruparProductos } from "../../utils/carritoUtils";
 
 function CartPanel({
   abierto,
@@ -17,21 +18,7 @@ function CartPanel({
     0,
   );
 
-  const carritoAgrupado = carrito.reduce((agrupados, producto) => {
-    const existente = agrupados.find((item) => item.id === producto.id);
-
-    if (existente) {
-      existente.cantidad += 1;
-    } else {
-      agrupados.push({
-        ...producto,
-        cantidad: 1,
-      });
-    }
-
-    return agrupados;
-  }, []);
-
+  const carritoAgrupado = agruparProductos(carrito);
   return (
     <aside
       id="panel-carrito"

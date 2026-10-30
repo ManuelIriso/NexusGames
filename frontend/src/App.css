@@ -5,3 +5,30 @@ main {
   margin: 0 auto;
   padding: 40px 6%;
 }
+
+/* Fondo oscurecido */
+.carrito-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  z-index: 999;
+
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+
+  transition:
+    opacity 650ms ease,
+    visibility 0s linear 650ms;
+}
+
+/* Fondo visible cuando abrimos el carrito */
+.carrito-overlay.visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+
+  transition:
+    opacity 650ms ease,
+    visibility 0s;
+}

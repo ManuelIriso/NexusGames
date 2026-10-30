@@ -61,6 +61,71 @@
   background-color: #f0cb83;
 }
 
+/* Lista de productos del checkout */
+.checkout-lista-productos {
+  list-style: none;
+  padding: 0;
+  margin: 24px 0;
+}
+
+/* Cada producto del resumen */
+.checkout-item-producto {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 0;
+  border-bottom: 1px solid #34465c;
+}
+
+/* Imagen */
+.checkout-item-producto img {
+  width: 65px;
+  height: 65px;
+  object-fit: contain;
+  background-color: white;
+  border-radius: 8px;
+  padding: 6px;
+  flex-shrink: 0;
+}
+
+/* Información */
+.checkout-info-producto {
+  flex: 1;
+  min-width: 0;
+}
+
+.checkout-info-producto h3 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+}
+
+.checkout-info-producto p {
+  margin: 0;
+  color: #d1d5db;
+}
+
+/* Importe por producto */
+.checkout-item-producto strong {
+  color: #d9b66f;
+  white-space: nowrap;
+}
+
+/* Adaptación a móviles */
+@media (max-width: 480px) {
+  .checkout-item-producto {
+    gap: 10px;
+  }
+
+  .checkout-item-producto img {
+    width: 50px;
+    height: 50px;
+  }
+
+  .checkout-item-producto strong {
+    font-size: 0.85rem;
+  }
+}
+
 @media (max-width: 600px) {
   .checkout-contenido {
     padding: 20px;

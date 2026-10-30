@@ -1,23 +1,11 @@
 import { Link } from "react-router";
 import { Plus, Minus, Trash2 } from "lucide-react";
 import "./CartPage.css";
+import { agruparProductos } from "../../utils/carritoUtils";
 
 function CartPage({ carrito, onSumar, onRestar, onEliminar }) {
   // Agrupar productos iguales por su identificador
-  const carritoAgrupado = carrito.reduce((agrupados, producto) => {
-    const existente = agrupados.find((item) => item.id === producto.id);
-
-    if (existente) {
-      existente.cantidad += 1;
-    } else {
-      agrupados.push({
-        ...producto,
-        cantidad: 1,
-      });
-    }
-
-    return agrupados;
-  }, []);
+  const carritoAgrupado = agruparProductos(carrito);
 
   // Calcular subtotal de los artículos
   const subtotal = carrito.reduce(

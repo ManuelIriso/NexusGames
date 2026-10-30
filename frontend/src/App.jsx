@@ -29,6 +29,29 @@ function App() {
 
   const [carritoAbierto, setCarritoAbierto] = useState(false);
 
+  useEffect(() => {
+    if (!carritoAbierto) return;
+
+    function cerrarConEscape(evento) {
+      if (evento.key === "Escape") {
+        setCarritoAbierto(false);
+        const botonCarrito = document.querySelector(
+          '[aria-controls="panel-carrito"]',
+        );
+
+        if (document.activeElement === botonCarrito) {
+          botonCarrito.blur();
+        }
+      }
+    }
+
+    window.addEventListener("keydown", cerrarConEscape);
+
+    return () => {
+      window.removeEventListener("keydown", cerrarConEscape);
+    };
+  }, [carritoAbierto]);
+
   // Guardar el carrito en localStorage cuando cambie
   useEffect(() => {
     localStorage.setItem("nexusGamesCarrito", JSON.stringify(carrito));
@@ -91,6 +114,11 @@ function App() {
         cantidadCarrito={carrito.length}
         carritoAbierto={carritoAbierto}
         onToggleCarrito={() => setCarritoAbierto((abierto) => !abierto)}
+      />
+      <div
+        className={`carrito-overlay ${carritoAbierto ? "visible" : ""}`}
+        onClick={() => setCarritoAbierto(false)}
+        aria-hidden="true"
       />
 
       <CartPanel
