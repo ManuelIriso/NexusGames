@@ -14,7 +14,7 @@
   border: 1px solid #34465c;
   border-radius: 12px;
   padding: 30px;
-  max-width: 700px;
+  max-width: 1100px;
   margin: 0 auto;
 }
 
@@ -126,8 +126,73 @@
   }
 }
 
+/* Distribución de formulario y resumen */
+.checkout-columnas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  margin-top: 24px;
+}
+
+/* Evitar que el contenido desborde las columnas */
+.checkout-columna-formulario,
+.checkout-columna-resumen {
+  min-width: 0;
+}
+
+/* Tarjeta del resumen del pedido */
+.checkout-columna-resumen {
+  padding: 24px;
+  background-color: #101c2d;
+  border: 1px solid #34465c;
+  border-radius: 10px;
+}
+
+/* Centrar el resumen cuando no se muestra el formulario */
+.checkout-columnas:not(.checkout-columnas--dos) .checkout-columna-resumen {
+  max-width: 700px;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 auto;
+}
+
+/* Contenedor de los importes finales del pedido */
+.checkout-total-pedido {
+  margin-top: 20px;
+  border-top: 1px solid #526278;
+  padding-top: 20px;
+}
+
+/* Colocamos el concepto a la izquierda y el importe a la derecha */
+.checkout-total-pedido > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 15px;
+}
+
+/* Resaltamos los importes con el color dorado de Nexus Games */
+.checkout-total-pedido strong {
+  color: #d9b66f;
+}
+
 @media (max-width: 600px) {
   .checkout-contenido {
     padding: 20px;
+  }
+}
+
+/* Dos columnas en pantallas grandes */
+@media (min-width: 950px) {
+  .checkout-columnas--dos {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+/* Ajustes para móviles */
+@media (max-width: 600px) {
+  .checkout-columna-resumen {
+    padding: 16px;
   }
 }

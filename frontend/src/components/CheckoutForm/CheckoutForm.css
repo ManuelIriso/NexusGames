@@ -1,0 +1,55 @@
+.checkout-formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-top: 30px;
+  padding: 24px;
+  background-color: #101c2d;
+  border: 1px solid #34465c;
+  border-radius: 10px;
+}
+
+.checkout-formulario h2 {
+  margin: 0 0 8px;
+  color: #d9b66f;
+}
+
+.checkout-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.checkout-campo label {
+  color: #f5f6f8;
+  font-weight: 600;
+}
+
+.checkout-campo input {
+  padding: 12px;
+  border: 1px solid #56677b;
+  border-radius: 6px;
+  background-color: #23344b;
+  color: white;
+  font-size: 1rem;
+}
+
+.checkout-campo input:focus-visible {
+  outline: 2px solid #d9b66f;
+  outline-offset: 2px;
+}
+
+.checkout-validar {
+  margin-top: 8px;
+  padding: 13px;
+  background-color: #d9b66f;
+  color: #101c2d;
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.checkout-validar:hover {
+  background-color: #e6c782;
+}

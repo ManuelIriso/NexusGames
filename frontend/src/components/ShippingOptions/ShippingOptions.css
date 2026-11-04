@@ -1,0 +1,46 @@
+/* Contenedor principal de las opciones de envío */
+.checkout-envio {
+  margin-top: 20px;
+  padding: 24px;
+  background-color: #101c2d;
+  border: 1px solid #34465c;
+  border-radius: 10px;
+}
+
+/* Título del apartado de envío */
+.checkout-envio h2 {
+  margin: 0 0 20px;
+  color: #d9b66f;
+}
+
+/* Cada opción se muestra como una fila */
+.checkout-envio-opcion {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px;
+  margin-bottom: 12px;
+  border: 1px solid #56677b;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+/* Resaltamos el borde al pasar el ratón */
+.checkout-envio-opcion:hover {
+  border-color: #d9b66f;
+}
+
+/* Cambiamos el color del botón radio al dorado */
+.checkout-envio-opcion input {
+  accent-color: #d9b66f;
+}
+
+/* El nombre del envío ocupa el espacio disponible */
+.checkout-envio-opcion span {
+  flex: 1;
+}
+
+/* Precio del método de envío */
+.checkout-envio-opcion strong {
+  color: #d9b66f;
+}

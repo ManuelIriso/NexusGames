@@ -1,0 +1,63 @@
+.checkout-acceso {
+  background-color: #101c2d;
+  border: 1px solid #34465c;
+  border-radius: 10px;
+  padding: 24px;
+  margin-bottom: 25px;
+}
+
+.checkout-acceso h2 {
+  color: #d9b66f;
+  margin: 0 0 12px;
+}
+
+.checkout-acceso p {
+  color: #d1d5db;
+  margin-bottom: 18px;
+}
+
+.checkout-acceso-opciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 15px;
+}
+
+.checkout-acceso-opciones button {
+  flex: 1;
+  min-width: 180px;
+  padding: 13px;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.checkout-acceso-login {
+  background-color: transparent;
+  color: #d9b66f;
+  border: 1px solid #d9b66f;
+}
+
+.checkout-acceso-login:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.checkout-acceso-invitado {
+  background-color: #d9b66f;
+  color: #101c2d;
+  border: 1px solid #d9b66f;
+}
+
+.checkout-acceso-invitado:hover {
+  background-color: #e6c782;
+}
+
+.checkout-acceso-invitado:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+}
+
+.checkout-acceso .checkout-acceso-confirmacion {
+  margin: 16px 0 0;
+  color: #d9b66f;
+}
