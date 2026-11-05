@@ -1,10 +1,20 @@
 import ProductCard from "../ProductCard/ProductCard";
 import "./ProductList.css";
 
-function ProductList({ productos, agregarAlCarrito }) {
+// Recibimos los productos, la función para añadir al carrito
+// y un título y un identificador personalizables.
+//
+// Si no recibimos título o id, utilizamos los valores originales.
+function ProductList({
+  productos,
+  agregarAlCarrito,
+  titulo = "Juegos de mesa destacados",
+  id = "juegos",
+}) {
   return (
-    <section id="juegos" className="catalogo">
-      <h2>Juegos de mesa destacados</h2>
+    <section id={id} className="catalogo">
+      {/* Mostramos el título recibido desde la página que utiliza el catálogo */}
+      <h2>{titulo}</h2>
 
       <div className="productos">
         {productos.map((producto) => (

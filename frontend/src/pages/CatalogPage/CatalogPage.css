@@ -1,0 +1,26 @@
+/* Contenedor principal de la página de categorías */
+.pagina-catalogo {
+  width: 100%;
+  padding: 20px 0 40px;
+}
+
+/* Mensaje que se muestra si la categoría no tiene productos */
+.catalogo-sin-productos {
+  background-color: #23344b;
+  border: 1px solid #34465c;
+  border-radius: 12px;
+  padding: 40px 24px;
+  text-align: center;
+}
+
+/* Título de la categoría vacía */
+.catalogo-sin-productos h2 {
+  color: #d9b66f;
+  margin-top: 0;
+}
+
+/* Texto informativo */
+.catalogo-sin-productos p {
+  color: #d1d5db;
+  line-height: 1.6;
+}

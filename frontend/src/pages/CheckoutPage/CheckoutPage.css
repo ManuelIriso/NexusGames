@@ -176,6 +176,17 @@
   color: #d9b66f;
 }
 
+/* Mensaje que aparece después de validar los datos */
+.checkout-datos-confirmados {
+  margin-top: 12px;
+  padding: 15px;
+  background-color: #101c2d;
+  border: 1px solid #d9b66f;
+  border-radius: 8px;
+  color: #f5f6f8;
+  line-height: 1.5;
+}
+
 @media (max-width: 600px) {
   .checkout-contenido {
     padding: 20px;

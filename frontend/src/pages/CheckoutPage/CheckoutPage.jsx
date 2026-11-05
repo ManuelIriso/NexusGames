@@ -8,12 +8,23 @@ import CheckoutAccess from "../../components/CheckoutAccess/CheckoutAccess";
 // Componente que permite seleccionar el método de envío.
 import ShippingOptions from "../../components/ShippingOptions/ShippingOptions";
 
+// Componente encargado de seleccionar el método de pago.
+import PaymentOptions from "../../components/PaymentOptions/PaymentOptions";
+
 function CheckoutPage({ carrito }) {
   const [invitadoSeleccionado, setInvitadoSeleccionado] = useState(false);
 
   // Estado que almacena el método de envío elegido.
   // Por defecto seleccionamos el envío estándar.
   const [tipoEnvio, setTipoEnvio] = useState("estandar");
+
+  // Almacenamos el método de pago seleccionado.
+  // Por defecto utilizamos la tarjeta bancaria.
+  const [metodoPago, setMetodoPago] = useState("tarjeta");
+
+  // Guardamos los datos del cliente una vez comprobados.
+  // null significa que todavía no han sido validados.
+  const [datosClienteConfirmados, setDatosClienteConfirmados] = useState(null);
 
   // Calcular el subtotal de los productos
   const subtotal = carrito.reduce(
@@ -63,15 +74,32 @@ function CheckoutPage({ carrito }) {
           >
             {invitadoSeleccionado && (
               <div className="checkout-columna-formulario">
-                <CheckoutForm />
+                {/* El formulario comunica los datos validados
+                  a CheckoutPage mediante esta función. */}
+                <CheckoutForm onDatosValidados={setDatosClienteConfirmados} />
+
+                {/* Mostramos la confirmación cuando recibimos los datos. */}
+                {datosClienteConfirmados && (
+                  <p className="checkout-datos-confirmados" role="status">
+                    Los datos del cliente se han comprobado correctamente.
+                    Todavía no se ha realizado ningún pedido.
+                  </p>
+                )}
 
                 {/* Opciones de envío del pedido.
-    Recibe el método seleccionado y una función
-    para actualizarlo desde este componente. */}
+                  Recibe el método seleccionado y una función
+                  para actualizarlo desde este componente. */}
 
                 <ShippingOptions
                   tipoEnvio={tipoEnvio}
                   onCambiarEnvio={setTipoEnvio}
+                />
+
+                {/* Mostramos los métodos de pago debajo de los envíos.
+                   Pasamos el valor actual y la función para actualizarlo. */}
+                <PaymentOptions
+                  metodoPago={metodoPago}
+                  onCambiarPago={setMetodoPago}
                 />
               </div>
             )}
@@ -116,6 +144,17 @@ function CheckoutPage({ carrito }) {
                   <div>
                     <span>Total del pedido:</span>
                     <strong>{formatearPrecio(totalPedido)}</strong>
+                  </div>
+                  {/* Mostramos el nombre del método de pago seleccionado.
+    El operador ternario decide qué texto presentar. */}
+                  <div>
+                    <span>Método de pago:</span>
+
+                    <strong>
+                      {metodoPago === "tarjeta"
+                        ? "Tarjeta"
+                        : "Transferencia bancaria"}
+                    </strong>
                   </div>
                 </div>
               )}

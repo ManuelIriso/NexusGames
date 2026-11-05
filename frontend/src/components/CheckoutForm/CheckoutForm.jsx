@@ -1,7 +1,10 @@
 import { useState } from "react";
 import "./CheckoutForm.css";
 
-function CheckoutForm() {
+// Recibimos una función del componente padre.
+// La utilizaremos para comunicarle los datos del cliente.
+
+function CheckoutForm({ onDatosValidados }) {
   const [datosCliente, setDatosCliente] = useState({
     nombre: "",
     email: "",
@@ -23,14 +26,22 @@ function CheckoutForm() {
       ...datosAnteriores,
       [name]: value,
     }));
+
+    // Si el cliente modifica un campo, anulamos la
+    // confirmación anterior para que vuelva a validar los datos.
+    onDatosValidados(null);
   }
 
+  // Esta función se ejecuta al enviar el formulario.
+  // El navegador comprueba primero los campos required
+  // y los formatos declarados, como type="email".
   function comprobarDatos(evento) {
+    // Evitamos que el navegador recargue la página.
     evento.preventDefault();
 
-    alert(
-      "Los campos obligatorios están completos. Todavía no se ha realizado ningún pedido.",
-    );
+    // Enviamos una copia de los datos al componente padre.
+    // Todavía no se guardan en ninguna base de datos.
+    onDatosValidados({ ...datosCliente });
   }
 
   return (

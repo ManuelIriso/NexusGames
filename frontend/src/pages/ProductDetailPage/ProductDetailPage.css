@@ -1,0 +1,120 @@
+/* Contenedor principal */
+.pagina-detalle {
+  width: 100%;
+  padding: 30px 0 50px;
+}
+
+/* Enlace para volver al catálogo */
+/* Botón secundario para volver al catálogo */
+.detalle-volver {
+  /* Ocupa toda la anchura disponible */
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+
+  /* Espacio respecto al botón de añadir al carrito */
+  margin-top: 12px;
+  padding: 12px 16px;
+
+  /* Colores corporativos de Nexus Games */
+  background-color: #23344b;
+  color: #d9b66f;
+  border: 1px solid #d9b66f;
+  border-radius: 8px;
+
+  /* Centramos el texto */
+  text-align: center;
+  text-decoration: none;
+  font-size: 1rem;
+  font-weight: 700;
+
+  /* Suavizamos el cambio de color */
+  transition: background-color 0.2s ease;
+}
+
+/* Efecto al pasar el ratón por encima */
+.detalle-volver:hover {
+  background-color: #34465c;
+}
+
+/* Resaltamos el botón al navegar con el teclado */
+.detalle-volver:focus-visible {
+  outline: 2px solid #d9b66f;
+  outline-offset: 3px;
+}
+/* Distribución en dos columnas */
+.detalle-contenido {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 40px;
+  padding: 30px;
+  background-color: #23344b;
+  border-radius: 12px;
+}
+
+/* Contenedor de la imagen del producto */
+.detalle-imagen {
+  background-color: white;
+  border-radius: 10px;
+  padding: 25px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* Evitamos que CSS Grid estire el contenedor verticalmente */
+  align-self: start;
+
+  /* Mantenemos siempre una proporción cuadrada */
+  aspect-ratio: 1 / 1;
+
+  /* Incluimos padding y bordes dentro de las dimensiones */
+  box-sizing: border-box;
+}
+
+/* Imagen adaptable al espacio disponible */
+.detalle-imagen img {
+  width: 100%;
+  max-height: 420px;
+  object-fit: contain;
+  /* Mantenemos las proporciones originales de la imagen
+     sin recortarla ni deformarla */
+  object-fit: contain;
+}
+
+/* Información textual */
+.detalle-informacion {
+  min-width: 0;
+}
+
+.detalle-informacion h1 {
+  color: #d9b66f;
+  font-size: 2rem;
+}
+
+.detalle-categoria {
+  color: #d1d5db;
+}
+
+.detalle-precio {
+  color: #d9b66f;
+  font-size: 1.7rem;
+  font-weight: 700;
+}
+
+.detalle-descripcion {
+  color: #f5f6f8;
+  line-height: 1.7;
+  margin: 25px 0;
+}
+
+/* En móviles las columnas se colocan una debajo de otra */
+@media (max-width: 700px) {
+  .detalle-contenido {
+    grid-template-columns: 1fr;
+    gap: 24px;
+    padding: 20px;
+  }
+
+  .detalle-informacion h1 {
+    font-size: 1.6rem;
+  }
+}

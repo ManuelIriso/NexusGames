@@ -1,5 +1,7 @@
 import { UserRound, ShoppingCart } from "lucide-react";
 import "./Header.css";
+// Link permite navegar entre páginas sin recargar toda la aplicación.
+import { Link } from "react-router";
 
 function Header({ cantidadCarrito, carritoAbierto, onToggleCarrito }) {
   return (
@@ -13,9 +15,12 @@ function Header({ cantidadCarrito, carritoAbierto, onToggleCarrito }) {
       </h1>
 
       <nav>
-        <a href="#inicio">Inicio</a>
-        <a href="#juegos">Juegos de mesa</a>
-        <a href="#merchandising">Merchandising</a>
+        {/* Navegación principal de la tienda */}
+        <Link to="/">Inicio</Link>
+
+        <Link to="/juegos-de-mesa">Juegos de mesa</Link>
+
+        <Link to="/merchandising">Merchandising</Link>
       </nav>
 
       <div className="acciones">

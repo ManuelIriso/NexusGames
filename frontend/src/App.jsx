@@ -10,6 +10,9 @@ import Hero from "./components/Hero/Hero";
 import ProductList from "./components/ProductList/ProductList";
 import Footer from "./components/Footer/Footer";
 import CartPanel from "./components/CartPanel/CartPanel";
+import CatalogPage from "./pages/CatalogPage/CatalogPage";
+// Página que muestra información detallada de un producto.
+import ProductDetailPage from "./pages/ProductDetailPage/ProductDetailPage";
 
 // Importación de datos
 import productos from "./data/productos";
@@ -146,6 +149,36 @@ function App() {
                 />
               </>
             }
+          />
+          {/* Ruta del catálogo de juegos de mesa */}
+          <Route
+            path="/juegos-de-mesa"
+            element={
+              <CatalogPage
+                categoria="Juegos de mesa"
+                titulo="Juegos de mesa"
+                productos={productos}
+                agregarAlCarrito={agregarAlCarrito}
+              />
+            }
+          />
+
+          {/* Ruta del catálogo de merchandising */}
+          <Route
+            path="/merchandising"
+            element={
+              <CatalogPage
+                categoria="Merchandising"
+                titulo="Merchandising"
+                productos={productos}
+                agregarAlCarrito={agregarAlCarrito}
+              />
+            }
+          />
+          {/* Ruta dinámica para mostrar el detalle de cualquier producto */}
+          <Route
+            path="/producto/:id"
+            element={<ProductDetailPage agregarAlCarrito={agregarAlCarrito} />}
           />
 
           <Route

@@ -1,0 +1,56 @@
+/* Contenedor principal de los métodos de pago */
+.checkout-pago {
+  margin-top: 20px;
+  padding: 24px;
+  background-color: #101c2d;
+  border: 1px solid #34465c;
+  border-radius: 10px;
+}
+
+/* Título de la sección */
+.checkout-pago h2 {
+  margin: 0 0 20px;
+  color: #d9b66f;
+}
+
+/* Cada método se presenta como una opción seleccionable */
+.checkout-pago-opcion {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px;
+  margin-bottom: 12px;
+  border: 1px solid #56677b;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+/* Resaltamos el borde al pasar el ratón */
+.checkout-pago-opcion:hover {
+  border-color: #d9b66f;
+}
+
+/* Cambiamos el color del botón de selección */
+.checkout-pago-opcion input {
+  accent-color: #d9b66f;
+}
+
+/* Texto explicativo sobre los pagos */
+.checkout-pago-aviso {
+  margin: 16px 0 0;
+  color: #d1d5db;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+/* Estilos de los iconos de los métodos de pago */
+.checkout-pago-opcion svg {
+  color: #d9b66f; /* Dorado corporativo de Nexus Games */
+  flex-shrink: 0; /* Evitamos que los iconos se reduzcan */
+}
+
+/* Reducimos el espacio interior en pantallas pequeñas */
+@media (max-width: 600px) {
+  .checkout-pago {
+    padding: 16px;
+  }
+}
