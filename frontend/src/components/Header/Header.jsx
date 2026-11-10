@@ -24,13 +24,11 @@ function Header({ cantidadCarrito, carritoAbierto, onToggleCarrito }) {
       </nav>
 
       <div className="acciones">
-        <button
-          type="button"
-          className="icono-boton"
-          aria-label="Iniciar sesión"
-        >
+        {/* Enlace al formulario de inicio de sesión.
+    Utilizamos Link porque navegamos a otra página. */}
+        <Link to="/login" className="icono-boton" aria-label="Iniciar sesión">
           <UserRound size={26} />
-        </button>
+        </Link>
 
         <button
           type="button"

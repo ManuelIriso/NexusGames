@@ -1,0 +1,204 @@
+/* Contenedor principal de la página de inicio de sesión */
+.login-pagina {
+  display: flex;
+  justify-content: center;
+  padding: 50px 20px;
+}
+
+/* Tarjeta central del formulario */
+.login-tarjeta {
+  width: 100%;
+  max-width: 420px;
+  box-sizing: border-box;
+  padding: 35px;
+
+  background-color: #23344b;
+  border: 1px solid #34465c;
+  border-radius: 12px;
+}
+
+/* Encabezado del formulario */
+.login-encabezado {
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+/* Icono de usuario */
+.login-encabezado svg {
+  color: #d9b66f;
+}
+
+/* Título */
+.login-encabezado h1 {
+  color: #d9b66f;
+  margin-bottom: 10px;
+}
+
+/* Descripción */
+.login-encabezado p {
+  color: #d1d5db;
+}
+
+/* Campos del formulario */
+.login-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+/* Etiquetas de los campos */
+.login-campo label {
+  color: #f5f6f8;
+  font-weight: 600;
+}
+
+/* Entradas de correo y contraseña */
+.login-campo input {
+  padding: 13px;
+  border: 1px solid #56677b;
+  border-radius: 8px;
+  background-color: #101c2d;
+  color: #f5f6f8;
+  font-size: 1rem;
+}
+
+/* Resaltamos el campo seleccionado */
+.login-campo input:focus-visible {
+  outline: 2px solid #d9b66f;
+  outline-offset: 2px;
+}
+
+/* Aviso de autenticación pendiente */
+.login-aviso {
+  color: #d1d5db;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+/* Botón principal */
+.login-boton {
+  width: 100%;
+  padding: 13px;
+  margin-top: 12px;
+
+  background-color: #d9b66f;
+  color: #101b2c;
+  border: none;
+  border-radius: 8px;
+
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+/* Apariencia del botón mientras esté deshabilitado */
+.login-boton:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+/* Enlace secundario para regresar a la tienda */
+.login-volver {
+  display: block;
+  margin-top: 16px;
+  padding: 12px;
+
+  border: 1px solid #d9b66f;
+  border-radius: 8px;
+
+  color: #d9b66f;
+  text-align: center;
+  text-decoration: none;
+  font-weight: 700;
+}
+
+/* Efecto al pasar el ratón */
+.login-volver:hover {
+  background-color: #34465c;
+}
+
+/* Contenedor del campo de contraseña y el botón del ojo */
+.login-password-contenedor {
+  position: relative;
+}
+
+/* Reservamos espacio a la derecha para el icono */
+.login-password-contenedor input {
+  width: 100%;
+  box-sizing: border-box;
+  padding-right: 55px;
+}
+
+/* Botón para mostrar u ocultar la contraseña */
+.login-ver-password {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+
+  width: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  background-color: transparent;
+  color: #d9b66f;
+  border: none;
+  cursor: pointer;
+}
+
+/* Resaltamos el botón cuando recibe el foco */
+.login-ver-password:focus-visible {
+  outline: 2px solid #d9b66f;
+  outline-offset: -3px;
+}
+
+/* Contenedor de la casilla Recuérdame */
+.login-recordarme {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+
+  color: #f5f6f8;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+/* Color corporativo de la casilla */
+.login-recordarme input {
+  width: 16px;
+  height: 16px;
+  accent-color: #d9b66f;
+  cursor: pointer;
+}
+
+/* Apartado de acceso a la página de registro */
+.login-registro {
+  margin-top: 20px;
+  color: #d1d5db;
+  text-align: center;
+}
+
+/* Enlace con el color corporativo */
+.login-registro a {
+  color: #d9b66f;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* Resaltado al pasar el ratón */
+.login-registro a:hover {
+  text-decoration: underline;
+}
+
+/* Adaptación a móviles */
+@media (max-width: 600px) {
+  .login-pagina {
+    padding: 25px 12px;
+  }
+
+  .login-tarjeta {
+    padding: 22px;
+  }
+}

@@ -10,9 +10,16 @@ import Hero from "./components/Hero/Hero";
 import ProductList from "./components/ProductList/ProductList";
 import Footer from "./components/Footer/Footer";
 import CartPanel from "./components/CartPanel/CartPanel";
-import CatalogPage from "./pages/CatalogPage/CatalogPage";
+
+// Página de inicio de sesión.
+import LoginPage from "./pages/LoginPage/LoginPage";
 // Página que muestra información detallada de un producto.
 import ProductDetailPage from "./pages/ProductDetailPage/ProductDetailPage";
+
+import CatalogPage from "./pages/CatalogPage/CatalogPage";
+
+// Página que muestra el formulario de registro de usuarios.
+import RegisterPage from "./pages/RegisterPage/RegisterPage";
 
 // Importación de datos
 import productos from "./data/productos";
@@ -180,6 +187,12 @@ function App() {
             path="/producto/:id"
             element={<ProductDetailPage agregarAlCarrito={agregarAlCarrito} />}
           />
+
+          {/* Ruta de acceso al área de usuario */}
+          <Route path="/login" element={<LoginPage />} />
+
+          {/* Ruta que permite acceder al formulario de registro */}
+          <Route path="/registro" element={<RegisterPage />} />
 
           <Route
             path="/carrito"

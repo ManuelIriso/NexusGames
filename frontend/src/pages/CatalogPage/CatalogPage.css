@@ -24,3 +24,136 @@
   color: #d1d5db;
   line-height: 1.6;
 }
+
+/* Contenedor principal del buscador */
+.catalogo-buscador {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 25px;
+}
+
+/* Etiqueta del campo de búsqueda */
+.catalogo-buscador label {
+  color: #d9b66f;
+  font-weight: 600;
+}
+
+/* Campo donde el usuario escribe el nombre del producto */
+.catalogo-buscador input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 14px 16px;
+  border: 1px solid #56677b;
+  border-radius: 8px;
+  background-color: #23344b;
+  color: #f5f6f8;
+  font-size: 1rem;
+}
+
+/* Resaltamos el buscador cuando recibe el foco */
+.catalogo-buscador input:focus-visible {
+  outline: 2px solid #d9b66f;
+  outline-offset: 2px;
+}
+
+/* Mensaje cuando no encontramos productos */
+.catalogo-sin-resultados {
+  padding: 25px;
+  background-color: #23344b;
+  border: 1px solid #34465c;
+  border-radius: 8px;
+  color: #d1d5db;
+  text-align: center;
+}
+
+/* Selector desplegable para ordenar los productos */
+.catalogo-buscador select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 14px 16px;
+
+  /* Colores corporativos de Nexus Games */
+  background-color: #23344b;
+  color: #f5f6f8;
+
+  /* Borde y esquinas redondeadas */
+  border: 1px solid #56677b;
+  border-radius: 8px;
+
+  font-size: 1rem;
+
+  /* Cambiamos el cursor para indicar que se puede seleccionar */
+  cursor: pointer;
+}
+
+/* Resaltamos el desplegable cuando recibe el foco */
+.catalogo-buscador select:focus-visible {
+  outline: 2px solid #d9b66f;
+  outline-offset: 2px;
+} /* Contenedor que agrupa la búsqueda y el icono de filtros */
+.catalogo-busqueda-fila {
+  position: relative;
+  display: flex;
+  align-items: center;
+  background-color: #23344b;
+  border: 1px solid #56677b;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+/* El campo de búsqueda ocupa el espacio disponible */
+.catalogo-buscador .catalogo-busqueda-fila input {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  border: none;
+  background-color: transparent;
+  padding-right: 60px;
+}
+
+/* Quitamos el contorno individual del input.
+   El contorno se mostrará alrededor del conjunto. */
+.catalogo-buscador .catalogo-busqueda-fila input:focus-visible {
+  outline: none;
+}
+
+/* Resaltamos todo el buscador cuando tiene el foco */
+.catalogo-busqueda-fila:focus-within {
+  outline: 2px solid #d9b66f;
+  outline-offset: 2px;
+}
+
+/* Botón que contiene el icono de ordenación */
+.catalogo-boton-filtros {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  padding: 12px 16px;
+
+  background-color: transparent;
+  color: #d9b66f;
+
+  border: none;
+  border-left: 1px solid #56677b;
+  cursor: pointer;
+}
+
+/* Cambiamos el fondo al pasar el ratón */
+.catalogo-boton-filtros:hover {
+  background-color: #34465c;
+}
+
+/* Panel desplegable de ordenación */
+.catalogo-panel-orden {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  margin-top: 8px;
+
+  background-color: #101c2d;
+  border: 1px solid #34465c;
+  border-radius: 8px;
+}

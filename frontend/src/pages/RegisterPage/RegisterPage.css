@@ -1,0 +1,168 @@
+/* Contenedor principal de la página de registro */
+.registro-pagina {
+  display: flex;
+  justify-content: center;
+  padding: 50px 20px;
+}
+
+/* Tarjeta central del formulario */
+.registro-tarjeta {
+  width: 100%;
+  max-width: 450px;
+  box-sizing: border-box;
+  padding: 35px;
+
+  background-color: #23344b;
+  border: 1px solid #34465c;
+  border-radius: 12px;
+}
+
+/* Encabezado del formulario */
+.registro-encabezado {
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+/* Icono superior */
+.registro-encabezado svg {
+  color: #d9b66f;
+}
+
+/* Título */
+.registro-encabezado h1 {
+  color: #d9b66f;
+  margin-bottom: 10px;
+}
+
+/* Descripción */
+.registro-encabezado p {
+  color: #d1d5db;
+}
+
+/* Agrupación de etiqueta y campo */
+.registro-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+/* Etiquetas del formulario */
+.registro-campo label {
+  color: #f5f6f8;
+  font-weight: 600;
+}
+
+/* Diseño de los campos */
+.registro-campo input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 13px;
+
+  border: 1px solid #56677b;
+  border-radius: 8px;
+  background-color: #101c2d;
+  color: #f5f6f8;
+  font-size: 1rem;
+}
+
+/* Resaltamos el campo que recibe el foco */
+.registro-campo input:focus-visible {
+  outline: 2px solid #d9b66f;
+  outline-offset: 2px;
+}
+
+/* Contenedor para situar el icono dentro de la contraseña */
+.registro-password-contenedor {
+  position: relative;
+}
+
+/* Reservamos espacio para el icono del ojo */
+.registro-password-contenedor input {
+  padding-right: 55px;
+}
+
+/* Botón para mostrar u ocultar la contraseña */
+.registro-ver-password {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+
+  width: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  background-color: transparent;
+  color: #d9b66f;
+  border: none;
+  cursor: pointer;
+}
+
+/* Resaltamos el botón del ojo al usar el teclado */
+.registro-ver-password:focus-visible {
+  outline: 2px solid #d9b66f;
+  outline-offset: -3px;
+}
+
+/* Botón principal del registro */
+.registro-boton {
+  width: 100%;
+  padding: 13px;
+  margin-top: 12px;
+
+  background-color: #d9b66f;
+  color: #101b2c;
+  border: none;
+  border-radius: 8px;
+
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Efecto del botón al pasar el ratón */
+.registro-boton:hover {
+  background-color: #f0cb83;
+}
+
+/* Mensaje sobre los resultados de la validación */
+.registro-mensaje {
+  padding: 12px;
+  background-color: #101c2d;
+  border: 1px solid #d9b66f;
+  border-radius: 8px;
+  color: #f5f6f8;
+  line-height: 1.5;
+}
+
+/* Apartado para usuarios que ya tienen cuenta */
+.registro-acceso {
+  margin-top: 25px;
+  color: #d1d5db;
+  text-align: center;
+}
+
+/* Enlace al inicio de sesión */
+.registro-acceso a {
+  color: #d9b66f;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* Resaltado del enlace */
+.registro-acceso a:hover {
+  text-decoration: underline;
+}
+
+/* Adaptación del formulario a móviles */
+@media (max-width: 600px) {
+  .registro-pagina {
+    padding: 25px 12px;
+  }
+
+  .registro-tarjeta {
+    padding: 22px;
+  }
+}
