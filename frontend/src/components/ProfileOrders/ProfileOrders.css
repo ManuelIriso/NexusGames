@@ -1,0 +1,215 @@
+/* Contenedor principal de los pedidos */
+.perfil-pedidos {
+  padding: 25px;
+  background-color: #23344b;
+  border: 1px solid #34465c;
+  border-radius: 12px;
+}
+
+/* Título del apartado */
+.perfil-pedidos h2 {
+  margin: 0 0 15px;
+  color: #d9b66f;
+}
+
+/* Aviso sobre los pedidos de demostración */
+.perfil-pedidos-aviso {
+  margin: 0 0 20px;
+  color: #d1d5db;
+  line-height: 1.5;
+}
+
+/* Organización vertical de los pedidos */
+.perfil-pedidos-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+/* Tarjeta individual de cada pedido */
+.perfil-pedidos-tarjeta {
+  padding: 20px;
+  background-color: #101c2d;
+  border: 1px solid #34465c;
+  border-radius: 10px;
+}
+
+/* Cabecera: identificador, fecha y estado */
+.perfil-pedidos-cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* Identificador del pedido */
+.perfil-pedidos-cabecera h3 {
+  margin: 0 0 8px;
+  color: #f5f6f8;
+  font-size: 1rem;
+}
+
+/* Fecha del pedido */
+.perfil-pedidos-cabecera p {
+  margin: 0;
+  color: #d1d5db;
+  font-size: 0.9rem;
+}
+
+/* Estilos generales de las etiquetas de estado */
+.perfil-pedidos-estado {
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Pendiente: amarillo */
+.perfil-pedidos-estado--pendiente {
+  background-color: #594722;
+  border-color: #e8b64f;
+  color: #ffe0a0;
+}
+
+/* En preparación: azul */
+.perfil-pedidos-estado--preparacion {
+  background-color: #203d61;
+  border-color: #65a9ee;
+  color: #b8dcff;
+}
+
+/* Enviado: violeta */
+.perfil-pedidos-estado--enviado {
+  background-color: #443362;
+  border-color: #b59bea;
+  color: #e0d0ff;
+}
+
+/* Entregado: verde */
+.perfil-pedidos-estado--entregado {
+  background-color: #204b3c;
+  border-color: #56c596;
+  color: #b4f1d3;
+}
+
+/* Cancelado: rojo */
+.perfil-pedidos-estado--cancelado {
+  background-color: #602c34;
+  border-color: #ef8190;
+  color: #ffc5cc;
+}
+
+/* Estado no reconocido: gris neutro */
+.perfil-pedidos-estado--desconocido {
+  background-color: #34465c;
+  border-color: #8d9bab;
+  color: #f5f6f8;
+}
+
+/* Resumen del importe */
+.perfil-pedidos-resumen {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 20px 0;
+  color: #f5f6f8;
+}
+
+/* Resaltamos el total */
+.perfil-pedidos-resumen strong {
+  color: #d9b66f;
+}
+
+/* Botón para desplegar el pedido */
+.perfil-pedidos-boton {
+  padding: 10px 18px;
+  background-color: transparent;
+  color: #d9b66f;
+  border: 1px solid #d9b66f;
+  border-radius: 8px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Efectos de interacción */
+.perfil-pedidos-boton:hover {
+  background-color: #34465c;
+}
+
+.perfil-pedidos-boton:focus-visible {
+  outline: 2px solid #d9b66f;
+  outline-offset: 3px;
+}
+
+/* Sección desplegable */
+.perfil-pedidos-detalles {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid #34465c;
+}
+
+/* Título de los productos */
+.perfil-pedidos-detalles h4 {
+  margin: 0 0 15px;
+  color: #d9b66f;
+}
+
+/* Cada producto incluido en el pedido */
+.perfil-pedidos-producto {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  padding: 12px 0;
+  border-bottom: 1px solid #34465c;
+}
+
+/* Nombre del producto */
+.perfil-pedidos-producto p {
+  margin: 0 0 6px;
+  color: #f5f6f8;
+}
+
+/* Cantidad comprada */
+.perfil-pedidos-producto small {
+  color: #d1d5db;
+}
+
+/* Precio del producto */
+.perfil-pedidos-producto span {
+  color: #f5f6f8;
+  white-space: nowrap;
+}
+
+/* Desglose del envío y total final */
+.perfil-pedidos-total {
+  margin-top: 18px;
+}
+
+/* Filas del desglose */
+.perfil-pedidos-total p {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  margin: 10px 0;
+  color: #f5f6f8;
+}
+
+/* Resaltamos el importe final */
+.perfil-pedidos-total strong {
+  color: #d9b66f;
+}
+
+/* Adaptación a móviles */
+@media (max-width: 600px) {
+  .perfil-pedidos {
+    padding: 18px;
+  }
+
+  .perfil-pedidos-tarjeta {
+    padding: 15px;
+  }
+}

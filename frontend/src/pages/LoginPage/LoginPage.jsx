@@ -158,6 +158,13 @@ function LoginPage() {
         <p className="login-registro">
           ¿No tienes cuenta? <Link to="/registro">Regístrate</Link>
         </p>
+
+        {/* Acceso temporal al perfil de usuario.
+    Permite mostrar el frontend durante las revisiones
+    sin necesidad de autenticarse realmente. */}
+        <Link to="/perfil" style={{ color: "white" }}>
+          Explorar perfil de demostración
+        </Link>
       </div>
     </section>
   );

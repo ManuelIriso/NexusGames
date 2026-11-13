@@ -1,0 +1,141 @@
+/* Contenedor principal de la página de perfil */
+.perfil-pagina {
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 30px 20px 50px;
+  box-sizing: border-box;
+}
+
+/* Encabezado del perfil */
+.perfil-encabezado {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 25px;
+}
+
+/* Icono principal */
+.perfil-encabezado svg {
+  color: #d9b66f;
+  flex-shrink: 0;
+}
+
+/* Título principal */
+.perfil-encabezado h1 {
+  color: #d9b66f;
+  margin: 0 0 8px;
+}
+
+/* Descripción del encabezado */
+.perfil-encabezado p {
+  color: #d1d5db;
+  margin: 0;
+}
+
+/* Mensaje sobre la funcionalidad de demostración */
+.perfil-aviso {
+  padding: 15px;
+  margin-bottom: 25px;
+  background-color: #101c2d;
+  border: 1px solid #34465c;
+  border-radius: 8px;
+  color: #d1d5db;
+  line-height: 1.5;
+}
+
+/* Cuatro botones compactos en una fila */
+.perfil-secciones {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+/* Cada tarjeta funciona como un botón */
+.perfil-tarjeta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
+  min-width: 0;
+  min-height: 85px;
+  padding: 12px;
+
+  background-color: #23344b;
+  border: 1px solid #34465c;
+  border-radius: 10px;
+
+  text-align: center;
+  cursor: pointer;
+}
+
+/* Icono del botón */
+.perfil-tarjeta svg {
+  color: #d9b66f;
+}
+
+/* Título del botón */
+.perfil-tarjeta h2 {
+  margin: 0;
+  color: #f5f6f8;
+  font-size: 0.95rem;
+  line-height: 1.3;
+}
+
+/* Efecto al pasar el ratón */
+.perfil-tarjeta:hover {
+  background-color: #34465c;
+}
+
+/* Destacamos el apartado seleccionado */
+.perfil-tarjeta-activa {
+  border-color: #d9b66f;
+  background-color: #344b63;
+}
+
+/* Foco visible para navegación con teclado */
+.perfil-tarjeta:focus-visible {
+  outline: 2px solid #d9b66f;
+  outline-offset: 3px;
+}
+
+/* Enlace secundario para regresar a la tienda */
+.perfil-volver {
+  display: inline-block;
+  margin-top: 25px;
+  padding: 12px 20px;
+  background-color: #23344b;
+  color: #d9b66f;
+  border: 1px solid #d9b66f;
+  border-radius: 8px;
+  text-decoration: none;
+  font-weight: 700;
+}
+
+/* Efecto al pasar el ratón */
+.perfil-volver:hover {
+  background-color: #34465c;
+}
+
+/* Contenedor del apartado desplegado */
+.perfil-detalle-datos {
+  max-width: 700px;
+  margin: 16px auto 0;
+}
+
+/* Una sola columna en móviles */
+@media (max-width: 700px) {
+  .perfil-secciones {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .perfil-encabezado {
+    align-items: flex-start;
+  }
+
+  .perfil-tarjeta {
+    padding: 12px;
+  }
+}

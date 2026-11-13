@@ -19,6 +19,9 @@ function CheckoutForm({ onDatosValidados }) {
     notas: "",
   });
 
+  // Guardamos el mensaje de error que queremos mostrar.
+  const [errorValidacion, setErrorValidacion] = useState("");
+
   function manejarCambio(evento) {
     const { name, value } = evento.target;
 
@@ -30,18 +33,73 @@ function CheckoutForm({ onDatosValidados }) {
     // Si el cliente modifica un campo, anulamos la
     // confirmación anterior para que vuelva a validar los datos.
     onDatosValidados(null);
+
+    // Eliminamos el error anterior cuando se modifica un campo.
+    setErrorValidacion("");
   }
 
-  // Esta función se ejecuta al enviar el formulario.
-  // El navegador comprueba primero los campos required
-  // y los formatos declarados, como type="email".
   function comprobarDatos(evento) {
     // Evitamos que el navegador recargue la página.
     evento.preventDefault();
 
-    // Enviamos una copia de los datos al componente padre.
-    // Todavía no se guardan en ninguna base de datos.
-    onDatosValidados({ ...datosCliente });
+    // Eliminamos los espacios al principio y al final
+    // de todos los campos del formulario.
+    const datosLimpios = Object.fromEntries(
+      Object.entries(datosCliente).map(([campo, valor]) => [
+        campo,
+        valor.trim(),
+      ]),
+    );
+
+    // Identificamos los campos que son obligatorios.
+    const camposObligatorios = [
+      "nombre",
+      "apellidos",
+      "email",
+      "pais",
+      "direccion",
+      "localidad",
+      "provincia",
+      "codigoPostal",
+    ];
+
+    // Comprobamos que los campos obligatorios no estén
+    // vacíos ni contengan únicamente espacios.
+    const camposIncompletos = camposObligatorios.some(
+      (campo) => datosLimpios[campo] === "",
+    );
+
+    if (camposIncompletos) {
+      setErrorValidacion(
+        "Debes completar correctamente todos los campos obligatorios.",
+      );
+
+      // Anulamos cualquier validación anterior.
+      onDatosValidados(null);
+      return;
+    }
+
+    // Si la dirección es española, comprobamos que
+    // el código postal tenga exactamente cinco dígitos.
+    if (
+      datosLimpios.pais.toLowerCase() === "españa" &&
+      !/^\d{5}$/.test(datosLimpios.codigoPostal)
+    ) {
+      setErrorValidacion(
+        "El código postal español debe contener cinco dígitos.",
+      );
+
+      onDatosValidados(null);
+      return;
+    }
+
+    // Si todas las comprobaciones son correctas,
+    // eliminamos cualquier error anterior.
+    setErrorValidacion("");
+
+    // Enviamos los datos comprobados al componente padre.
+    // Todavía no guardamos nada en la base de datos.
+    onDatosValidados(datosLimpios);
   }
 
   return (
@@ -194,6 +252,13 @@ function CheckoutForm({ onDatosValidados }) {
           rows="4"
         />
       </div>
+
+      {/* Mostramos el mensaje cuando existe un error de validación */}
+      {errorValidacion && (
+        <p className="checkout-error-validacion" role="alert">
+          {errorValidacion}
+        </p>
+      )}
 
       <button type="submit" className="checkout-validar">
         Comprobar datos de compra

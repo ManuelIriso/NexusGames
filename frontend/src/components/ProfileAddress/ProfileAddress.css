@@ -1,0 +1,201 @@
+/* Contenedor principal de la gestión de direcciones */
+.perfil-direcciones {
+  padding: 25px;
+  background-color: #23344b;
+  border: 1px solid #34465c;
+  border-radius: 12px;
+}
+
+/* Título del apartado */
+.perfil-direcciones h2 {
+  margin: 0 0 22px;
+  color: #d9b66f;
+}
+
+/* Texto informativo */
+.perfil-direcciones-descripcion {
+  color: #f5f6f8;
+}
+
+/* Distribución de las direcciones */
+.perfil-direcciones-lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+/* Tarjetas individuales de dirección */
+.perfil-direcciones-tarjeta {
+  min-width: 0;
+  padding: 18px;
+  background-color: #101c2d;
+  border: 1px solid #34465c;
+  border-radius: 10px;
+}
+
+/* Cabecera de cada dirección */
+.perfil-direcciones-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.perfil-direcciones-cabecera h3 {
+  margin: 0;
+  color: #d9b66f;
+}
+
+/* Identificamos la dirección predeterminada */
+.perfil-direcciones-etiqueta {
+  padding: 5px 9px;
+  background-color: #344b63;
+  border: 1px solid #d9b66f;
+  border-radius: 6px;
+  color: #d9b66f;
+  font-size: 0.8rem;
+}
+
+/* Datos que aparecen en las tarjetas */
+.perfil-direcciones-tarjeta p {
+  margin: 6px 0;
+  color: #f5f6f8;
+  overflow-wrap: anywhere;
+}
+
+/* Agrupamos los botones de cada dirección */
+.perfil-direcciones-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+/* Estilos compartidos de los botones */
+.perfil-direcciones button {
+  padding: 11px 14px;
+  border-radius: 8px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Botón principal dorado */
+.perfil-direcciones-principal {
+  background-color: #d9b66f;
+  border: 1px solid #d9b66f;
+  color: #101b2c;
+}
+
+.perfil-direcciones-principal:hover {
+  background-color: #f0cb83;
+}
+
+/* Botones secundarios */
+.perfil-direcciones-secundario {
+  background-color: transparent;
+  border: 1px solid #d9b66f;
+  color: #d9b66f;
+}
+
+.perfil-direcciones-secundario:hover:not(:disabled) {
+  background-color: #34465c;
+}
+
+/* Botón para eliminar una dirección */
+.perfil-direcciones-eliminar {
+  background-color: transparent;
+  border: 1px solid #b76b6b;
+  color: #ffabab;
+}
+
+.perfil-direcciones-eliminar:hover {
+  background-color: #502f36;
+}
+
+/* Botones que no pueden pulsarse */
+.perfil-direcciones button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Foco visible al navegar con el teclado */
+.perfil-direcciones button:focus-visible {
+  outline: 2px solid #d9b66f;
+  outline-offset: 3px;
+}
+
+/* Formulario de añadir o modificar direcciones */
+.perfil-direcciones-formulario {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+/* Título del formulario */
+.perfil-direcciones-formulario h3 {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #d9b66f;
+}
+
+/* Cada campo y su etiqueta */
+.perfil-direcciones-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.perfil-direcciones-campo label {
+  color: #f5f6f8;
+  font-weight: 600;
+}
+
+/* Campos del formulario */
+.perfil-direcciones-campo input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  background-color: #101c2d;
+  border: 1px solid #56677b;
+  border-radius: 8px;
+  color: #f5f6f8;
+  font-size: 1rem;
+}
+
+.perfil-direcciones-campo input:focus-visible {
+  outline: 2px solid #d9b66f;
+  outline-offset: 2px;
+}
+
+/* Botones del formulario */
+.perfil-direcciones-acciones-formulario {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* Mensajes de confirmación */
+.perfil-direcciones-mensaje {
+  margin: 20px 0 0;
+  padding: 12px;
+  background-color: #101c2d;
+  border: 1px solid #d9b66f;
+  border-radius: 8px;
+  color: #f5f6f8;
+  line-height: 1.5;
+}
+
+/* Adaptación a pantallas pequeñas */
+@media (max-width: 600px) {
+  .perfil-direcciones {
+    padding: 18px;
+  }
+
+  .perfil-direcciones-formulario {
+    grid-template-columns: 1fr;
+  }
+}

@@ -53,3 +53,16 @@
 .checkout-validar:hover {
   background-color: #e6c782;
 }
+/* Mensaje de error en los datos del comprador */
+.checkout-error-validacion {
+  margin: 0;
+  padding: 12px;
+
+  background-color: #502f36;
+  color: #ffb9b9;
+
+  border: 1px solid #b76b6b;
+  border-radius: 8px;
+
+  line-height: 1.5;
+}

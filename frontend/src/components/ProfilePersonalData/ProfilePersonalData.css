@@ -1,0 +1,139 @@
+/* Contenedor de datos personales */
+.perfil-datos-personales {
+  padding: 25px;
+  background-color: #23344b;
+  border: 1px solid #34465c;
+  border-radius: 12px;
+}
+
+/* Título principal */
+.perfil-datos-personales h2 {
+  margin: 0 0 25px;
+  color: #d9b66f;
+}
+
+/* Organización de los datos en dos columnas */
+.perfil-datos-lista {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 25px;
+  margin-bottom: 25px;
+}
+
+/* Cada dato en modo consulta */
+.perfil-dato {
+  min-width: 0;
+}
+
+.perfil-dato span {
+  display: block;
+  margin-bottom: 8px;
+  color: #b6c0ce;
+  font-size: 0.9rem;
+}
+
+.perfil-dato p {
+  margin: 0;
+  color: #f5f6f8;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* Formulario en modo edición */
+.perfil-datos-personales form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* Contenedor de cada campo */
+.perfil-datos-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.perfil-datos-campo label {
+  color: #f5f6f8;
+  font-weight: 600;
+}
+
+.perfil-datos-campo input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid #56677b;
+  border-radius: 8px;
+  background-color: #101c2d;
+  color: #f5f6f8;
+  font-size: 1rem;
+}
+
+.perfil-datos-campo input:focus-visible {
+  outline: 2px solid #d9b66f;
+  outline-offset: 2px;
+}
+
+/* Organización de los botones */
+.perfil-datos-acciones {
+  display: flex;
+  gap: 15px;
+}
+
+/* Botón principal */
+.perfil-datos-boton {
+  padding: 12px 20px;
+  background-color: #d9b66f;
+  color: #101b2c;
+  border: none;
+  border-radius: 8px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.perfil-datos-boton:hover {
+  background-color: #f0cb83;
+}
+
+/* Botón secundario para cancelar */
+.perfil-datos-cancelar {
+  padding: 12px 20px;
+  background-color: transparent;
+  color: #d9b66f;
+  border: 1px solid #d9b66f;
+  border-radius: 8px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.perfil-datos-cancelar:hover {
+  background-color: #34465c;
+}
+
+/* Foco visible para navegación por teclado */
+.perfil-datos-boton:focus-visible,
+.perfil-datos-cancelar:focus-visible {
+  outline: 2px solid #d9b66f;
+  outline-offset: 3px;
+}
+
+/* Mensaje informativo */
+.perfil-datos-mensaje {
+  margin: 20px 0 0;
+  padding: 12px;
+  background-color: #101c2d;
+  color: #f5f6f8;
+  border: 1px solid #d9b66f;
+  border-radius: 8px;
+}
+
+/* Adaptación para móviles */
+@media (max-width: 600px) {
+  .perfil-datos-lista {
+    grid-template-columns: 1fr;
+  }
+
+  .perfil-datos-acciones {
+    flex-direction: column;
+  }
+}

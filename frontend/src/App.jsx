@@ -16,12 +16,14 @@ import LoginPage from "./pages/LoginPage/LoginPage";
 // Página que muestra información detallada de un producto.
 import ProductDetailPage from "./pages/ProductDetailPage/ProductDetailPage";
 
+// Importamos la página que muestra los catálogos.
 import CatalogPage from "./pages/CatalogPage/CatalogPage";
-
 // Página que muestra el formulario de registro de usuarios.
 import RegisterPage from "./pages/RegisterPage/RegisterPage";
 
-// Importación de datos
+// Importamos la página del perfil de usuario.
+import ProfilePage from "./pages/ProfilePage/ProfilePage";
+
 import productos from "./data/productos";
 
 function App() {
@@ -193,6 +195,10 @@ function App() {
 
           {/* Ruta que permite acceder al formulario de registro */}
           <Route path="/registro" element={<RegisterPage />} />
+
+          {/* Ruta del área personal del cliente.
+    Será una vista de demostración hasta implementar el login real. */}
+          <Route path="/perfil" element={<ProfilePage />} />
 
           <Route
             path="/carrito"

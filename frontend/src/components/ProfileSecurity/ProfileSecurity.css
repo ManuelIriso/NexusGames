@@ -1,0 +1,185 @@
+/* Contenedor principal de seguridad */
+.perfil-seguridad {
+  padding: 25px;
+  background-color: #23344b;
+  border: 1px solid #34465c;
+  border-radius: 12px;
+}
+
+/* Título del apartado */
+.perfil-seguridad h2 {
+  margin: 0 0 25px;
+  color: #d9b66f;
+}
+
+/* Información en modo consulta */
+.perfil-seguridad-informacion {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+  margin-bottom: 25px;
+  padding: 20px;
+  background-color: #101c2d;
+  border-radius: 10px;
+}
+
+/* Icono de seguridad */
+.perfil-seguridad-informacion svg {
+  flex-shrink: 0;
+  color: #d9b66f;
+}
+
+/* Título secundario */
+.perfil-seguridad-informacion h3 {
+  margin: 0 0 8px;
+  color: #f5f6f8;
+}
+
+/* Descripción */
+.perfil-seguridad-informacion p {
+  margin: 0;
+  color: #d1d5db;
+  line-height: 1.6;
+}
+
+/* Formulario de cambio de contraseña */
+.perfil-seguridad form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.perfil-seguridad form h3 {
+  margin: 0;
+  color: #d9b66f;
+}
+
+/* Aviso del modo demostración */
+.perfil-seguridad-aviso {
+  margin: 0;
+  color: #d1d5db;
+  line-height: 1.5;
+}
+
+/* Contenedor de cada campo */
+.perfil-seguridad-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Etiquetas */
+.perfil-seguridad-campo label {
+  color: #f5f6f8;
+  font-weight: 600;
+}
+
+/* Campos de contraseña */
+.perfil-seguridad-campo input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  background-color: #101c2d;
+  color: #f5f6f8;
+  border: 1px solid #56677b;
+  border-radius: 8px;
+  font-size: 1rem;
+}
+
+/* Resaltamos el campo seleccionado */
+.perfil-seguridad-campo input:focus-visible {
+  outline: 2px solid #d9b66f;
+  outline-offset: 2px;
+}
+
+/* Mostrar u ocultar contraseñas */
+.perfil-seguridad-mostrar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  padding: 6px 0;
+  background: transparent;
+  color: #d9b66f;
+  border: none;
+  cursor: pointer;
+}
+
+/* Botones del formulario */
+.perfil-seguridad-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* Botón principal */
+.perfil-seguridad-principal {
+  padding: 12px 20px;
+  background-color: #d9b66f;
+  color: #101b2c;
+  border: none;
+  border-radius: 8px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.perfil-seguridad-principal:hover {
+  background-color: #f0cb83;
+}
+
+/* Botón para cancelar */
+.perfil-seguridad-secundario {
+  padding: 12px 20px;
+  background: transparent;
+  color: #d9b66f;
+  border: 1px solid #d9b66f;
+  border-radius: 8px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.perfil-seguridad-secundario:hover {
+  background-color: #34465c;
+}
+
+/* Foco visible en botones */
+.perfil-seguridad button:focus-visible {
+  outline: 2px solid #d9b66f;
+  outline-offset: 3px;
+}
+
+/* Mensaje de error */
+.perfil-seguridad-error {
+  margin: 0;
+  padding: 12px;
+  color: #ffb9b9;
+  background-color: #502f36;
+  border: 1px solid #b76b6b;
+  border-radius: 8px;
+}
+
+/* Mensaje de comprobación */
+.perfil-seguridad-mensaje {
+  margin: 20px 0 0;
+  padding: 12px;
+  background-color: #101c2d;
+  color: #f5f6f8;
+  border: 1px solid #d9b66f;
+  border-radius: 8px;
+  line-height: 1.5;
+}
+
+/* Adaptación para móviles */
+@media (max-width: 600px) {
+  .perfil-seguridad {
+    padding: 18px;
+  }
+
+  .perfil-seguridad-informacion {
+    padding: 15px;
+  }
+
+  .perfil-seguridad-acciones {
+    flex-direction: column;
+  }
+}
