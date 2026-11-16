@@ -203,6 +203,13 @@
   color: #d9b66f;
 }
 
+/* Pedido de demostración: gris azulado */
+.perfil-pedidos-estado--demo {
+  background-color: #34465c;
+  border-color: #a3b4ca;
+  color: #e2e8f0;
+}
+
 /* Adaptación a móviles */
 @media (max-width: 600px) {
   .perfil-pedidos {

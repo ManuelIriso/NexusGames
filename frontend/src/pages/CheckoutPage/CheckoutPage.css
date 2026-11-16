@@ -187,6 +187,41 @@
   line-height: 1.5;
 }
 
+/* Botón para confirmar el pedido de demostración */
+.checkout-confirmar {
+  width: 100%;
+  margin-top: 25px;
+  padding: 15px;
+
+  background-color: #d9b66f;
+  color: #101b2c;
+
+  border: none;
+  border-radius: 8px;
+
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Efecto del botón cuando está habilitado */
+.checkout-confirmar:hover:not(:disabled) {
+  background-color: #f0cb83;
+}
+
+/* Aspecto del botón antes de validar los datos */
+.checkout-confirmar:disabled {
+  background-color: #56677b;
+  color: #d1d5db;
+  cursor: not-allowed;
+}
+
+/* Foco visible para navegación con teclado */
+.checkout-confirmar:focus-visible {
+  outline: 2px solid #d9b66f;
+  outline-offset: 3px;
+}
+
 @media (max-width: 600px) {
   .checkout-contenido {
     padding: 20px;

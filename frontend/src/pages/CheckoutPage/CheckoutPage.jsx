@@ -11,7 +11,10 @@ import ShippingOptions from "../../components/ShippingOptions/ShippingOptions";
 // Componente encargado de seleccionar el método de pago.
 import PaymentOptions from "../../components/PaymentOptions/PaymentOptions";
 
-function CheckoutPage({ carrito }) {
+// Componente que muestra la confirmación de la compra simulada.
+import OrderConfirmation from "../../components/OrderConfirmation/OrderConfirmation";
+
+function CheckoutPage({ carrito, onPedidoConfirmado }) {
   const [invitadoSeleccionado, setInvitadoSeleccionado] = useState(false);
 
   // Estado que almacena el método de envío elegido.
@@ -25,6 +28,10 @@ function CheckoutPage({ carrito }) {
   // Guardamos los datos del cliente una vez comprobados.
   // null significa que todavía no han sido validados.
   const [datosClienteConfirmados, setDatosClienteConfirmados] = useState(null);
+
+  // Almacenamos el pedido de demostración cuando el cliente
+  // confirma la compra. Inicialmente no existe ningún pedido.
+  const [pedidoDemo, setPedidoDemo] = useState(null);
 
   // Calcular el subtotal de los productos
   const subtotal = carrito.reduce(
@@ -47,11 +54,53 @@ function CheckoutPage({ carrito }) {
 
   const carritoAgrupado = agruparProductos(carrito);
 
+  // Construimos un pedido de demostración con todos los datos
+  // que el comprador ha seleccionado durante el checkout.
+  function confirmarPedidoDemo() {
+    // No permitimos continuar si el carrito está vacío
+    // o si todavía no se han validado los datos del cliente.
+    if (carrito.length === 0 || !datosClienteConfirmados) {
+      return;
+    }
+
+    // Creamos una copia independiente de los datos del pedido.
+    const nuevoPedido = {
+      cliente: { ...datosClienteConfirmados },
+
+      productos: carritoAgrupado.map((producto) => ({
+        id: producto.id,
+        nombre: producto.nombre,
+        imagen: producto.imagen,
+        precio: Number(producto.precio),
+        cantidad: producto.cantidad,
+      })),
+
+      tipoEnvio: tipoEnvio,
+      metodoPago: metodoPago,
+      subtotal: subtotal,
+      costeEnvio: costeEnvio,
+      total: totalPedido,
+    };
+
+    // Guardamos el pedido únicamente en el estado de React.
+    setPedidoDemo(nuevoPedido);
+
+    // Comunicamos la compra simulada al componente App.
+    onPedidoConfirmado(nuevoPedido);
+
+    // Mostramos la confirmación desde el inicio de la página.
+    window.scrollTo(0, 0);
+  }
+
   return (
     <section className="pagina-checkout">
-      <h1>Finalizar compra</h1>
-
-      {carrito.length === 0 ? (
+      {/* Adaptamos el título según estemos comprando o confirmando */}
+      <h1>
+        {pedidoDemo ? "Resumen de la compra simulada" : "Finalizar compra"}
+      </h1>
+      {pedidoDemo ? (
+        <OrderConfirmation pedido={pedidoDemo} />
+      ) : carrito.length === 0 ? (
         <div className="checkout-contenido">
           <p>Tu carrito está vacío.</p>
 
@@ -157,6 +206,19 @@ function CheckoutPage({ carrito }) {
                     </strong>
                   </div>
                 </div>
+              )}
+
+              {/* NUEVO: botón para confirmar el pedido.
+                  Solo aparece cuando el cliente continúa como invitado. */}
+              {invitadoSeleccionado && (
+                <button
+                  type="button"
+                  className="checkout-confirmar"
+                  onClick={confirmarPedidoDemo}
+                  disabled={datosClienteConfirmados === null}
+                >
+                  Confirmar pedido de demostración
+                </button>
               )}
             </div>
           </div>

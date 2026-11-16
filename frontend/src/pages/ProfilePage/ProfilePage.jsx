@@ -29,7 +29,7 @@ import ProfileSecurity from "../../components/ProfileSecurity/ProfileSecurity";
 
 // Página principal del área personal.
 // Por ahora mostramos su estructura visual sin datos reales.
-function ProfilePage() {
+function ProfilePage({ pedidosRecientes = [] }) {
   // Identifica el apartado seleccionado.
   // null indica que no hay ninguno abierto.
   const [apartadoAbierto, setApartadoAbierto] = useState(null);
@@ -115,7 +115,9 @@ function ProfilePage() {
           {apartadoAbierto === "direcciones" && <ProfileAddress />}
 
           {/* Mostramos el historial de pedidos del cliente */}
-          {apartadoAbierto === "pedidos" && <ProfileOrders />}
+          {apartadoAbierto === "pedidos" && (
+            <ProfileOrders pedidosRecientes={pedidosRecientes} />
+          )}
 
           {/* Mostramos la gestión de seguridad del cliente */}
           {apartadoAbierto === "seguridad" && <ProfileSecurity />}

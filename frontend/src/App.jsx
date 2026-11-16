@@ -41,6 +41,10 @@ function App() {
 
   const [carritoAbierto, setCarritoAbierto] = useState(false);
 
+  // Historial temporal de compras simuladas.
+  // Se reinicia cuando recargamos la aplicación.
+  const [pedidosDemoUsuario, setPedidosDemoUsuario] = useState([]);
+
   useEffect(() => {
     if (!carritoAbierto) return;
 
@@ -117,6 +121,35 @@ function App() {
 
     setCarritoAbierto(false);
     navigate("/checkout");
+  }
+
+  // Recibimos el pedido confirmado desde CheckoutPage.
+  // Almacenamos solo los datos necesarios para el historial.
+  function registrarPedidoDemo(pedido) {
+    const nuevoRegistro = {
+      // Identificador temporal, diferente de los pedidos reales.
+      id: `DEMO-${Date.now()}`,
+
+      // Fecha en la que se realiza la simulación.
+      fecha: new Date().toLocaleDateString("es-ES"),
+
+      // Diferenciamos los pedidos simulados.
+      estado: "Demostración",
+
+      // Gastos de envío elegidos durante la compra.
+      envio: pedido.costeEnvio,
+
+      // Copiamos únicamente la información de los productos.
+      productos: pedido.productos.map((producto) => ({
+        id: producto.id,
+        nombre: producto.nombre,
+        precio: producto.precio,
+        cantidad: producto.cantidad,
+      })),
+    };
+
+    // Añadimos el nuevo pedido al principio del historial.
+    setPedidosDemoUsuario((anteriores) => [nuevoRegistro, ...anteriores]);
   }
 
   // Estructura principal de la aplicación
@@ -198,7 +231,10 @@ function App() {
 
           {/* Ruta del área personal del cliente.
     Será una vista de demostración hasta implementar el login real. */}
-          <Route path="/perfil" element={<ProfilePage />} />
+          <Route
+            path="/perfil"
+            element={<ProfilePage pedidosRecientes={pedidosDemoUsuario} />}
+          />
 
           <Route
             path="/carrito"
@@ -211,9 +247,15 @@ function App() {
               />
             }
           />
+          {/* Ruta del proceso de compra */}
           <Route
             path="/checkout"
-            element={<CheckoutPage carrito={carrito} />}
+            element={
+              <CheckoutPage
+                carrito={carrito}
+                onPedidoConfirmado={registrarPedidoDemo}
+              />
+            }
           />
         </Routes>
       </main>

@@ -8,6 +8,7 @@ const coloresEstado = {
   Enviado: "enviado",
   Entregado: "entregado",
   Cancelado: "cancelado",
+  Demostración: "demo",
 };
 
 // Pedidos ficticios para las pruebas del frontend.
@@ -53,10 +54,14 @@ function calcularTotal(pedido) {
   return subtotal + pedido.envio;
 }
 
-function ProfileOrders() {
+function ProfileOrders({ pedidosRecientes = [] }) {
   // Guardamos el identificador del pedido desplegado.
   // Si su valor es null, todos los pedidos están cerrados.
   const [pedidoAbierto, setPedidoAbierto] = useState(null);
+
+  // Combinamos los nuevos pedidos simulados con los ejemplos
+  // que ya teníamos creados para la demostración.
+  const pedidosVisibles = [...pedidosRecientes, ...pedidosDemo];
 
   // Abre el pedido seleccionado o lo cierra si ya estaba abierto.
   function alternarPedido(id) {
@@ -75,7 +80,7 @@ function ProfileOrders() {
 
       {/* Generamos una tarjeta para cada pedido */}
       <div className="perfil-pedidos-lista">
-        {pedidosDemo.map((pedido) => (
+        {pedidosVisibles.map((pedido) => (
           <article key={pedido.id} className="perfil-pedidos-tarjeta">
             {/* Información principal del pedido */}
             <div className="perfil-pedidos-cabecera">
