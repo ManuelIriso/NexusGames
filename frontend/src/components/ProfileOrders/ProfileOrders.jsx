@@ -1,6 +1,7 @@
 import { useState } from "react";
 import "./ProfileOrders.css";
-
+// Componentes para animar los detalles de los pedidos.
+import { AnimatePresence, motion } from "motion/react";
 // Asociamos cada estado del pedido con su estilo visual.
 const coloresEstado = {
   Pendiente: "pendiente",
@@ -118,45 +119,56 @@ function ProfileOrders({ pedidosRecientes = [] }) {
                 : "Ver detalles"}
             </button>
 
-            {/* Mostramos los detalles del pedido seleccionado */}
-            {pedidoAbierto === pedido.id && (
-              <div
-                id={`detalle-${pedido.id}`}
-                className="perfil-pedidos-detalles"
-              >
-                <h4>Productos del pedido</h4>
+            {/* Animamos la apertura y el cierre de los detalles */}
+            <AnimatePresence initial={false}>
+              {pedidoAbierto === pedido.id && (
+                <motion.div
+                  key={`detalle-${pedido.id}`}
+                  id={`detalle-${pedido.id}`}
+                  className="perfil-pedidos-detalles"
+                  initial={{ opacity: 0, height: 0, y: -10 }}
+                  animate={{ opacity: 1, height: "auto", y: 0 }}
+                  exit={{ opacity: 0, height: 0, y: -10 }}
+                  transition={{
+                    duration: 0.6,
+                    ease: "easeInOut",
+                  }}
+                  style={{ overflow: "hidden" }}
+                >
+                  <h4>Productos del pedido</h4>
 
-                {/* Listado de productos comprados */}
-                {pedido.productos.map((producto, indice) => (
-                  <div
-                    key={`${pedido.id}-${indice}`}
-                    className="perfil-pedidos-producto"
-                  >
-                    <div>
-                      <p>{producto.nombre}</p>
-                      <small>Cantidad: {producto.cantidad}</small>
+                  {/* Listado de productos comprados */}
+                  {pedido.productos.map((producto, indice) => (
+                    <div
+                      key={`${pedido.id}-${indice}`}
+                      className="perfil-pedidos-producto"
+                    >
+                      <div>
+                        <p>{producto.nombre}</p>
+                        <small>Cantidad: {producto.cantidad}</small>
+                      </div>
+
+                      <span>
+                        {formatearPrecio(producto.precio * producto.cantidad)}
+                      </span>
                     </div>
+                  ))}
 
-                    <span>
-                      {formatearPrecio(producto.precio * producto.cantidad)}
-                    </span>
+                  {/* Desglose de gastos de envío y total */}
+                  <div className="perfil-pedidos-total">
+                    <p>
+                      <span>Gastos de envío</span>
+                      <span>{formatearPrecio(pedido.envio)}</span>
+                    </p>
+
+                    <p>
+                      <strong>Total</strong>
+                      <strong>{formatearPrecio(calcularTotal(pedido))}</strong>
+                    </p>
                   </div>
-                ))}
-
-                {/* Desglose de gastos de envío y total */}
-                <div className="perfil-pedidos-total">
-                  <p>
-                    <span>Gastos de envío</span>
-                    <span>{formatearPrecio(pedido.envio)}</span>
-                  </p>
-
-                  <p>
-                    <strong>Total</strong>
-                    <strong>{formatearPrecio(calcularTotal(pedido))}</strong>
-                  </p>
-                </div>
-              </div>
-            )}
+                </motion.div>
+              )}
+            </AnimatePresence>
           </article>
         ))}
       </div>

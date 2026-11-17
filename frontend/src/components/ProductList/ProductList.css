@@ -73,14 +73,16 @@
   margin-bottom: 20px;
 }
 
-@media (max-width: 600px) {
-  .productos {
-    grid-template-columns: 1fr;
-  }
-}
-
+/* Tablets: mostramos dos productos por fila */
 @media (max-width: 950px) {
   .productos {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Móviles: mostramos un producto por fila */
+@media (max-width: 600px) {
+  .productos {
+    grid-template-columns: 1fr;
   }
 }

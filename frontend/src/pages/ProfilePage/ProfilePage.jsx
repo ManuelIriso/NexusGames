@@ -1,4 +1,6 @@
 import { Link } from "react-router";
+// Componentes para animar los apartados del perfil.
+import { AnimatePresence, motion } from "motion/react";
 
 // Importamos los iconos del área de usuario.
 import {
@@ -105,24 +107,50 @@ function ProfilePage({ pedidosRecientes = [] }) {
         </button>
       </div>
 
-      {/* Mostramos el contenido correspondiente al apartado abierto */}
-      {apartadoAbierto && (
-        <div className="perfil-detalle-datos">
-          {/* Reutilizamos el componente de datos personales */}
-          {apartadoAbierto === "datos" && <ProfilePersonalData />}
+      {/* Controlamos la entrada y salida animada de los apartados */}
+      <AnimatePresence mode="wait" initial={false}>
+        {/* Mostramos el contenido solamente si hay un apartado abierto */}
+        {apartadoAbierto && (
+          <motion.div
+            key={apartadoAbierto}
+            className="perfil-detalle-datos"
+            initial={{
+              opacity: 0,
+              height: 0,
+              y: -10,
+            }}
+            animate={{
+              opacity: 1,
+              height: "auto",
+              y: 0,
+            }}
+            exit={{
+              opacity: 0,
+              height: 0,
+              y: -10,
+            }}
+            transition={{
+              duration: 0.85,
+              ease: "easeInOut",
+            }}
+            style={{ overflow: "hidden" }}
+          >
+            {/* Apartado de datos personales */}
+            {apartadoAbierto === "datos" && <ProfilePersonalData />}
 
-          {/* Mostramos la gestión de direcciones del cliente */}
-          {apartadoAbierto === "direcciones" && <ProfileAddress />}
+            {/* Apartado de direcciones */}
+            {apartadoAbierto === "direcciones" && <ProfileAddress />}
 
-          {/* Mostramos el historial de pedidos del cliente */}
-          {apartadoAbierto === "pedidos" && (
-            <ProfileOrders pedidosRecientes={pedidosRecientes} />
-          )}
+            {/* Apartado del historial de pedidos */}
+            {apartadoAbierto === "pedidos" && (
+              <ProfileOrders pedidosRecientes={pedidosRecientes} />
+            )}
 
-          {/* Mostramos la gestión de seguridad del cliente */}
-          {apartadoAbierto === "seguridad" && <ProfileSecurity />}
-        </div>
-      )}
+            {/* Apartado de seguridad */}
+            {apartadoAbierto === "seguridad" && <ProfileSecurity />}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Enlace para regresar a la portada */}
       <Link to="/" className="perfil-volver">

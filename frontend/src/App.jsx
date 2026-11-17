@@ -1,6 +1,9 @@
 import { useState, useEffect } from "react";
 import "./App.css";
-import { Routes, Route, useNavigate } from "react-router";
+// Añadimos useLocation para detectar los cambios de página.
+import { Routes, Route, useNavigate, useLocation } from "react-router";
+// Componentes para animar la entrada y salida de las páginas.
+import { AnimatePresence, motion, MotionConfig } from "motion/react";
 import CartPage from "./pages/CartPage/CartPage";
 import CheckoutPage from "./pages/CheckoutPage/CheckoutPage";
 
@@ -28,6 +31,9 @@ import productos from "./data/productos";
 
 function App() {
   const navigate = useNavigate();
+  // Obtenemos la ruta actual de la aplicación.
+  // Por ejemplo: "/", "/carrito" o "/perfil".
+  const location = useLocation();
   // Estado del carrito
   const [carrito, setCarrito] = useState(() => {
     try {
@@ -110,6 +116,11 @@ function App() {
     });
   }
 
+  // Vacía completamente el carrito después de confirmar un pedido.
+  function vaciarCarrito() {
+    setCarrito([]);
+  }
+
   function verCarrito() {
     setCarritoAbierto(false);
     navigate("/carrito");
@@ -178,86 +189,114 @@ function App() {
       />
 
       <main id="inicio">
-        <Routes>
-          <Route
-            path="/"
-            element={
-              <>
-                <Hero />
+        {/* Respetamos las preferencias de movimiento del usuario */}
+        <MotionConfig reducedMotion="user">
+          {/* Esperamos a que termine la salida de una pantalla
+        antes de mostrar la siguiente. */}
+          <AnimatePresence
+            mode="wait"
+            initial={false}
+            onExitComplete={() => window.scrollTo(0, 0)}
+          >
+            <motion.div
+              key={location.pathname}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -12 }}
+              transition={{
+                duration: 0.25,
+                ease: "easeInOut",
+              }}
+            >
+              {/* Conservamos todas las rutas existentes */}
+              <Routes location={location}>
+                <Route
+                  path="/"
+                  element={
+                    <>
+                      <Hero />
 
-                <ProductList
-                  productos={productos}
-                  agregarAlCarrito={agregarAlCarrito}
+                      <ProductList
+                        productos={productos}
+                        agregarAlCarrito={agregarAlCarrito}
+                      />
+                    </>
+                  }
                 />
-              </>
-            }
-          />
-          {/* Ruta del catálogo de juegos de mesa */}
-          <Route
-            path="/juegos-de-mesa"
-            element={
-              <CatalogPage
-                categoria="Juegos de mesa"
-                titulo="Juegos de mesa"
-                productos={productos}
-                agregarAlCarrito={agregarAlCarrito}
-              />
-            }
-          />
+                {/* Ruta del catálogo de juegos de mesa */}
+                <Route
+                  path="/juegos-de-mesa"
+                  element={
+                    <CatalogPage
+                      categoria="Juegos de mesa"
+                      titulo="Juegos de mesa"
+                      productos={productos}
+                      agregarAlCarrito={agregarAlCarrito}
+                    />
+                  }
+                />
 
-          {/* Ruta del catálogo de merchandising */}
-          <Route
-            path="/merchandising"
-            element={
-              <CatalogPage
-                categoria="Merchandising"
-                titulo="Merchandising"
-                productos={productos}
-                agregarAlCarrito={agregarAlCarrito}
-              />
-            }
-          />
-          {/* Ruta dinámica para mostrar el detalle de cualquier producto */}
-          <Route
-            path="/producto/:id"
-            element={<ProductDetailPage agregarAlCarrito={agregarAlCarrito} />}
-          />
+                {/* Ruta del catálogo de merchandising */}
+                <Route
+                  path="/merchandising"
+                  element={
+                    <CatalogPage
+                      categoria="Merchandising"
+                      titulo="Merchandising"
+                      productos={productos}
+                      agregarAlCarrito={agregarAlCarrito}
+                    />
+                  }
+                />
+                {/* Ruta dinámica para mostrar el detalle de cualquier producto */}
+                <Route
+                  path="/producto/:id"
+                  element={
+                    <ProductDetailPage agregarAlCarrito={agregarAlCarrito} />
+                  }
+                />
 
-          {/* Ruta de acceso al área de usuario */}
-          <Route path="/login" element={<LoginPage />} />
+                {/* Ruta de acceso al área de usuario */}
+                <Route path="/login" element={<LoginPage />} />
 
-          {/* Ruta que permite acceder al formulario de registro */}
-          <Route path="/registro" element={<RegisterPage />} />
+                {/* Ruta que permite acceder al formulario de registro */}
+                <Route path="/registro" element={<RegisterPage />} />
 
-          {/* Ruta del área personal del cliente.
+                {/* Ruta del área personal del cliente.
     Será una vista de demostración hasta implementar el login real. */}
-          <Route
-            path="/perfil"
-            element={<ProfilePage pedidosRecientes={pedidosDemoUsuario} />}
-          />
+                <Route
+                  path="/perfil"
+                  element={
+                    <ProfilePage pedidosRecientes={pedidosDemoUsuario} />
+                  }
+                />
 
-          <Route
-            path="/carrito"
-            element={
-              <CartPage
-                carrito={carrito}
-                onSumar={sumarUnidad}
-                onRestar={restarUnidad}
-                onEliminar={eliminarDelCarrito}
-              />
-            }
-          />
-          {/* Ruta del proceso de compra */}
-          <Route
-            path="/checkout"
-            element={
-              <CheckoutPage
-                carrito={carrito}
-                onPedidoConfirmado={registrarPedidoDemo}
-              />
-            }
-          />
-        </Routes>
+                <Route
+                  path="/carrito"
+                  element={
+                    <CartPage
+                      carrito={carrito}
+                      onSumar={sumarUnidad}
+                      onRestar={restarUnidad}
+                      onEliminar={eliminarDelCarrito}
+                    />
+                  }
+                />
+                {/* Ruta del proceso de compra */}
+                <Route
+                  path="/checkout"
+                  element={
+                    <CheckoutPage
+                      carrito={carrito}
+                      onPedidoConfirmado={registrarPedidoDemo}
+                      onVaciarCarrito={vaciarCarrito}
+                    />
+                  }
+                />
+              </Routes>
+            </motion.div>
+          </AnimatePresence>
+        </MotionConfig>
       </main>
 
       <Footer />

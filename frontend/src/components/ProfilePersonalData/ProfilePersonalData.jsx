@@ -1,6 +1,9 @@
 import { useState } from "react";
 import "./ProfilePersonalData.css";
 
+// Permite animar el cambio entre consulta y edición.
+import { AnimatePresence, motion } from "motion/react";
+
 function ProfilePersonalData() {
   // Datos ficticios para probar el perfil sin backend.
   const [datos, setDatos] = useState({
@@ -71,110 +74,126 @@ function ProfilePersonalData() {
     <section className="perfil-datos-personales">
       <h2>Mis datos personales</h2>
 
-      {/* MODO CONSULTA: mostramos los datos sin permitir editarlos */}
-      {!editando ? (
-        <>
-          <div className="perfil-datos-lista">
-            <div className="perfil-dato">
-              <span>Nombre</span>
-              <p>{datos.nombre}</p>
-            </div>
+      {/* Animamos el cambio entre consultar y modificar los datos */}
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={editando ? "edicion" : "consulta"}
+          initial={{ opacity: 0, height: 0, y: -10 }}
+          animate={{ opacity: 1, height: "auto", y: 0 }}
+          exit={{ opacity: 0, height: 0, y: -10 }}
+          transition={{
+            duration: 0.6,
+            ease: "easeInOut",
+          }}
+          style={{ overflow: "hidden" }}
+        >
+          {/* MODO CONSULTA: mostramos los datos sin permitir editarlos */}
+          {!editando ? (
+            <>
+              <div className="perfil-datos-lista">
+                <div className="perfil-dato">
+                  <span>Nombre</span>
+                  <p>{datos.nombre}</p>
+                </div>
 
-            <div className="perfil-dato">
-              <span>Apellidos</span>
-              <p>{datos.apellidos}</p>
-            </div>
+                <div className="perfil-dato">
+                  <span>Apellidos</span>
+                  <p>{datos.apellidos}</p>
+                </div>
 
-            <div className="perfil-dato">
-              <span>Correo electrónico</span>
-              <p>{datos.email}</p>
-            </div>
+                <div className="perfil-dato">
+                  <span>Correo electrónico</span>
+                  <p>{datos.email}</p>
+                </div>
 
-            <div className="perfil-dato">
-              <span>Teléfono</span>
-              <p>{datos.telefono || "No indicado"}</p>
-            </div>
-          </div>
+                <div className="perfil-dato">
+                  <span>Teléfono</span>
+                  <p>{datos.telefono || "No indicado"}</p>
+                </div>
+              </div>
 
-          {/* Botón que permite comenzar a modificar los datos */}
-          <button
-            type="button"
-            className="perfil-datos-boton"
-            onClick={activarEdicion}
-          >
-            Modificar mis datos
-          </button>
-        </>
-      ) : (
-        /* MODO EDICIÓN: mostramos el formulario */
-        <form onSubmit={guardarCambios}>
-          <div className="perfil-datos-campo">
-            <label htmlFor="perfil-nombre">Nombre</label>
-            <input
-              type="text"
-              id="perfil-nombre"
-              name="nombre"
-              value={borrador.nombre}
-              onChange={manejarCambio}
-              autoComplete="given-name"
-              required
-            />
-          </div>
+              {/* Botón que permite comenzar a modificar los datos */}
+              <button
+                type="button"
+                className="perfil-datos-boton"
+                onClick={activarEdicion}
+              >
+                Modificar mis datos
+              </button>
+            </>
+          ) : (
+            /* MODO EDICIÓN: mostramos el formulario */
+            <form onSubmit={guardarCambios}>
+              <div className="perfil-datos-campo">
+                <label htmlFor="perfil-nombre">Nombre</label>
+                <input
+                  type="text"
+                  id="perfil-nombre"
+                  name="nombre"
+                  value={borrador.nombre}
+                  onChange={manejarCambio}
+                  autoComplete="given-name"
+                  required
+                />
+              </div>
 
-          <div className="perfil-datos-campo">
-            <label htmlFor="perfil-apellidos">Apellidos</label>
-            <input
-              type="text"
-              id="perfil-apellidos"
-              name="apellidos"
-              value={borrador.apellidos}
-              onChange={manejarCambio}
-              autoComplete="family-name"
-              required
-            />
-          </div>
+              <div className="perfil-datos-campo">
+                <label htmlFor="perfil-apellidos">Apellidos</label>
+                <input
+                  type="text"
+                  id="perfil-apellidos"
+                  name="apellidos"
+                  value={borrador.apellidos}
+                  onChange={manejarCambio}
+                  autoComplete="family-name"
+                  required
+                />
+              </div>
 
-          <div className="perfil-datos-campo">
-            <label htmlFor="perfil-email">Correo electrónico</label>
-            <input
-              type="email"
-              id="perfil-email"
-              name="email"
-              value={borrador.email}
-              onChange={manejarCambio}
-              autoComplete="email"
-              required
-            />
-          </div>
+              <div className="perfil-datos-campo">
+                <label htmlFor="perfil-email">Correo electrónico</label>
+                <input
+                  type="email"
+                  id="perfil-email"
+                  name="email"
+                  value={borrador.email}
+                  onChange={manejarCambio}
+                  autoComplete="email"
+                  required
+                />
+              </div>
 
-          <div className="perfil-datos-campo">
-            <label htmlFor="perfil-telefono">Teléfono</label>
-            <input
-              type="tel"
-              id="perfil-telefono"
-              name="telefono"
-              value={borrador.telefono}
-              onChange={manejarCambio}
-              autoComplete="tel"
-            />
-          </div>
+              <div className="perfil-datos-campo">
+                <label htmlFor="perfil-telefono">Teléfono</label>
+                <input
+                  type="tel"
+                  id="perfil-telefono"
+                  name="telefono"
+                  value={borrador.telefono}
+                  onChange={manejarCambio}
+                  autoComplete="tel"
+                />
+              </div>
 
-          {/* Acciones disponibles durante la edición */}
-          <div className="perfil-datos-acciones">
-            <button type="submit" className="perfil-datos-boton">
-              Guardar cambios
-            </button>
+              {/* Acciones disponibles durante la edición */}
+              <div className="perfil-datos-acciones">
+                <button type="submit" className="perfil-datos-boton">
+                  Guardar cambios
+                </button>
 
-            <button
-              type="button"
-              className="perfil-datos-cancelar"
-              onClick={cancelarEdicion}
-            >
-              Cancelar
-            </button>
-          </div>
-        </form>
-      )}
+                <button
+                  type="button"
+                  className="perfil-datos-cancelar"
+                  onClick={cancelarEdicion}
+                >
+                  Cancelar
+                </button>
+              </div>
+            </form>
+          )}
+          {/* Cerramos el contenedor animado */}
+        </motion.div>
+      </AnimatePresence>
 
       {/* Mensaje después de guardar o detectar un problema */}
       {mensaje && (
