@@ -9,7 +9,7 @@ import CheckoutPage from "./pages/CheckoutPage/CheckoutPage";
 
 // Importación de componentes
 import Header from "./components/Header/Header";
-import Hero from "./components/Hero/Hero";
+import HomeBanner from "./components/HomeBanner/HomeBanner";
 import ProductList from "./components/ProductList/ProductList";
 import Footer from "./components/Footer/Footer";
 import CartPanel from "./components/CartPanel/CartPanel";
@@ -214,7 +214,7 @@ function App() {
                   path="/"
                   element={
                     <>
-                      <Hero />
+                      <HomeBanner />
 
                       <ProductList
                         productos={productos}

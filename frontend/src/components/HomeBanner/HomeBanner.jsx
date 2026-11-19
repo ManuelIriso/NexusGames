@@ -1,6 +1,6 @@
-import "./Hero.css";
+import "./HomeBanner.css";
 
-function Hero() {
+function HomeBanner() {
   return (
     <section className="hero">
       <h2>Tu próxima aventura comienza aquí</h2>
@@ -10,4 +10,4 @@ function Hero() {
   );
 }
 
-export default Hero;
+export default HomeBanner;

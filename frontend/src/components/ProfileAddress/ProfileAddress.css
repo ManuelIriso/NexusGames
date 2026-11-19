@@ -148,9 +148,17 @@
   min-width: 0;
 }
 
+/* Etiquetas de los campos del formulario */
 .perfil-direcciones-campo label {
   color: #f5f6f8;
   font-weight: 600;
+
+  /* Reservamos espacio para etiquetas de dos líneas */
+  min-height: 2.5em;
+
+  /* Alineamos el texto hacia la parte inferior */
+  display: flex;
+  align-items: flex-end;
 }
 
 /* Campos del formulario */
@@ -193,6 +201,11 @@
 @media (max-width: 600px) {
   .perfil-direcciones {
     padding: 18px;
+
+    /* En móvil las etiquetas utilizan su altura natural */
+    .perfil-direcciones-campo label {
+      min-height: 0;
+    }
   }
 
   .perfil-direcciones-formulario {
