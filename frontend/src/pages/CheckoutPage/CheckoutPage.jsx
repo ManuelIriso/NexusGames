@@ -36,6 +36,12 @@ function CheckoutPage({ carrito, onPedidoConfirmado, onVaciarCarrito }) {
   // confirma la compra. Inicialmente no existe ningún pedido.
   const [pedidoDemo, setPedidoDemo] = useState(null);
 
+  // Indica si estamos registrando una compra en MySQL.
+  const [enviandoPedido, setEnviandoPedido] = useState(false);
+
+  // Almacena cualquier error devuelto por el backend.
+  const [errorPedido, setErrorPedido] = useState("");
+
   // Calcular el subtotal de los productos
   const subtotal = carrito.reduce(
     (acumulado, producto) => acumulado + Number(producto.precio),
@@ -57,42 +63,113 @@ function CheckoutPage({ carrito, onPedidoConfirmado, onVaciarCarrito }) {
 
   const carritoAgrupado = agruparProductos(carrito);
 
-  // Construimos un pedido de demostración con todos los datos
-  // que el comprador ha seleccionado durante el checkout.
-  function confirmarPedidoDemo() {
-    // No permitimos continuar si el carrito está vacío
-    // o si todavía no se han validado los datos del cliente.
-    if (carrito.length === 0 || !datosClienteConfirmados) {
+  async function confirmarPedidoDemo() {
+    // Evitamos compras duplicadas y datos incompletos.
+    if (enviandoPedido || carrito.length === 0 || !datosClienteConfirmados) {
       return;
     }
 
-    // Creamos una copia independiente de los datos del pedido.
-    const nuevoPedido = {
-      cliente: { ...datosClienteConfirmados },
+    setEnviandoPedido(true);
+    setErrorPedido("");
 
-      productos: carritoAgrupado.map((producto) => ({
-        id: producto.id,
-        nombre: producto.nombre,
-        imagen: producto.imagen,
-        precio: Number(producto.precio),
-        cantidad: producto.cantidad,
-      })),
+    try {
+      // Preparamos los datos que espera nuestra API.
+      const datosPedido = {
+        cliente: {
+          nombre: datosClienteConfirmados.nombre,
+          apellidos: datosClienteConfirmados.apellidos,
+          email: datosClienteConfirmados.email,
+          telefono: datosClienteConfirmados.telefono || "",
+          direccion:
+            datosClienteConfirmados.direccion ??
+            datosClienteConfirmados.calle ??
+            "",
+          codigoPostal: datosClienteConfirmados.codigoPostal,
 
-      tipoEnvio: tipoEnvio,
-      metodoPago: metodoPago,
-      subtotal: subtotal,
-      costeEnvio: costeEnvio,
-      total: totalPedido,
-    };
+          ciudad:
+            datosClienteConfirmados.localidad ??
+            datosClienteConfirmados.ciudad ??
+            "",
 
-    // Guardamos el pedido únicamente en el estado de React.
-    setPedidoDemo(nuevoPedido);
+          provincia: datosClienteConfirmados.provincia,
+        },
 
-    // Comunicamos la compra simulada al componente App.
-    onPedidoConfirmado(nuevoPedido);
+        tipoEnvio,
+        metodoPago,
 
-    // Vaciamos el carrito después de registrar el pedido.
-    onVaciarCarrito();
+        productos: carritoAgrupado.map((producto) => ({
+          id: Number(producto.id),
+          cantidad: Number(producto.cantidad),
+        })),
+      };
+
+      // Enviamos el pedido a Express.
+      const respuesta = await fetch("/api/pedidos", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(datosPedido),
+      });
+
+      const resultado = await respuesta.json().catch(() => null);
+
+      // Si el servidor rechaza el pedido, no vaciamos el carrito.
+      if (!respuesta.ok || !resultado?.pedido) {
+        throw new Error(
+          resultado?.error || "No se pudo registrar el pedido en el servidor.",
+        );
+      }
+
+      const pedidoServidor = resultado.pedido;
+
+      // Recuperamos las imágenes del frontend, pero utilizamos
+      // los productos y precios confirmados por MySQL.
+      const productosConfirmados = pedidoServidor.productos.map(
+        (productoServidor) => {
+          const productoLocal = carritoAgrupado.find(
+            (producto) => Number(producto.id) === productoServidor.id,
+          );
+
+          return {
+            id: productoServidor.id,
+            nombre: productoServidor.nombre,
+            imagen: productoLocal?.imagen || "",
+            precio: productoServidor.precioUnitario,
+            cantidad: productoServidor.cantidad,
+          };
+        },
+      );
+
+      // Conservamos la estructura que utiliza OrderConfirmation.
+      const nuevoPedido = {
+        id: pedidoServidor.id,
+        cliente: { ...datosClienteConfirmados },
+        productos: productosConfirmados,
+        tipoEnvio,
+        metodoPago,
+        subtotal: pedidoServidor.subtotal,
+        costeEnvio: pedidoServidor.gastosEnvio,
+        total: pedidoServidor.total,
+      };
+
+      // Solo confirmamos la compra cuando MySQL la ha registrado.
+      setPedidoDemo(nuevoPedido);
+
+      // Actualizamos el historial mostrado en Mi cuenta.
+      onPedidoConfirmado(nuevoPedido);
+
+      // Vaciamos el carrito tras la respuesta satisfactoria.
+      onVaciarCarrito();
+    } catch (error) {
+      console.error("Error al confirmar pedido:", error);
+
+      setErrorPedido(
+        error.message || "Ha ocurrido un error al registrar el pedido.",
+      );
+    } finally {
+      setEnviandoPedido(false);
+    }
   }
 
   return (
@@ -263,10 +340,21 @@ function CheckoutPage({ carrito, onPedidoConfirmado, onVaciarCarrito }) {
                       type="button"
                       className="checkout-confirmar"
                       onClick={confirmarPedidoDemo}
-                      disabled={datosClienteConfirmados === null}
+                      disabled={
+                        datosClienteConfirmados === null || enviandoPedido
+                      }
                     >
-                      Confirmar pedido de demostración
+                      {enviandoPedido
+                        ? "Registrando pedido..."
+                        : "Confirmar pedido de demostración"}
                     </button>
+                  )}
+
+                  {/* Mostramos los errores devueltos por el servidor */}
+                  {errorPedido && (
+                    <p className="checkout-error-pedido" role="alert">
+                      {errorPedido}
+                    </p>
                   )}
                 </div>
               </div>

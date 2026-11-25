@@ -1,38 +1,49 @@
-// Importamos herramientas para obtener el ID de la URL
-// y navegar a otras páginas.
 import { Link, useParams } from "react-router";
-
-// Datos temporales de los productos.
-import productos from "../../data/productos";
-
-// Estilos de esta página.
 import "./ProductDetailPage.css";
 
-// Recibimos la función para añadir productos al carrito.
-function ProductDetailPage({ agregarAlCarrito }) {
-  // useParams permite obtener los parámetros de la URL.
-  // En /producto/2, id tendrá el valor "2".
+// Recibimos los productos cargados por App desde MySQL.
+function ProductDetailPage({
+  productos = [],
+  cargandoProductos = false,
+  errorProductos = "",
+  agregarAlCarrito,
+}) {
+  // Obtenemos el ID del producto desde la URL.
   const { id } = useParams();
 
-  // Buscamos el producto cuyo identificador coincida
-  // con el que aparece en la URL.
-  //
-  // Number(id) convierte el texto de la URL en un número.
-  const producto = productos.find((item) => item.id === Number(id));
+  // Mientras carga la API, mostramos un mensaje.
+  if (cargandoProductos) {
+    return (
+      <section className="pagina-detalle">
+        <p role="status">Cargando producto...</p>
+      </section>
+    );
+  }
 
-  // Si el producto no existe, mostramos un mensaje.
-  // Así evitamos errores al consultar sus propiedades.
+  // Mostramos un error si no se pudo consultar MySQL.
+  if (errorProductos) {
+    return (
+      <section className="pagina-detalle">
+        <p role="alert">{errorProductos}</p>
+        <Link to="/">Volver a la tienda</Link>
+      </section>
+    );
+  }
+
+  // Buscamos el producto dentro de los datos recibidos.
+  const producto = productos.find((item) => Number(item.id) === Number(id));
+
+  // Comprobamos si el producto existe.
   if (!producto) {
     return (
       <section className="pagina-detalle">
         <h2>Producto no encontrado</h2>
-
         <Link to="/juegos-de-mesa">Volver al catálogo</Link>
       </section>
     );
   }
 
-  // Formateamos el precio en euros.
+  // Formateamos su precio en euros.
   const precioFormateado = Number(producto.precio).toLocaleString("es-ES", {
     style: "currency",
     currency: "EUR",
@@ -42,12 +53,12 @@ function ProductDetailPage({ agregarAlCarrito }) {
     <section className="pagina-detalle">
       {/* Contenedor principal del producto */}
       <div className="detalle-contenido">
-        {/* Columna de la imagen */}
+        {/* Imagen */}
         <div className="detalle-imagen">
           <img src={producto.imagen} alt={producto.nombre} />
         </div>
 
-        {/* Columna con los datos del producto */}
+        {/* Información */}
         <div className="detalle-informacion">
           <p className="detalle-categoria">{producto.categoria}</p>
 
@@ -55,13 +66,12 @@ function ProductDetailPage({ agregarAlCarrito }) {
 
           <p className="detalle-precio">{precioFormateado}</p>
 
-          {/* Descripción almacenada en los datos del producto */}
           <p className="detalle-descripcion">
             {producto.descripcion ||
               "Próximamente añadiremos más información sobre este producto."}
           </p>
 
-          {/* Reutilizamos la función existente del carrito */}
+          {/* Conservamos la funcionalidad del carrito */}
           <button
             type="button"
             className="boton-agregar"
@@ -69,9 +79,8 @@ function ProductDetailPage({ agregarAlCarrito }) {
           >
             Añadir al carrito
           </button>
-          {/* Botón secundario para regresar al catálogo.
-    Dependiendo de la categoría del producto,
-    el usuario volverá a Juegos de mesa o Merchandising. */}
+
+          {/* Regresar al catálogo correspondiente */}
           <Link
             to={
               producto.categoria === "Merchandising"

@@ -27,13 +27,63 @@ import RegisterPage from "./pages/RegisterPage/RegisterPage";
 // Importamos la página del perfil de usuario.
 import ProfilePage from "./pages/ProfilePage/ProfilePage";
 
-import productos from "./data/productos";
-
 function App() {
   const navigate = useNavigate();
   // Obtenemos la ruta actual de la aplicación.
   // Por ejemplo: "/", "/carrito" o "/perfil".
   const location = useLocation();
+
+  // Productos obtenidos desde nuestro backend.
+  const [productos, setProductos] = useState([]);
+  const [cargandoProductos, setCargandoProductos] = useState(true);
+  const [errorProductos, setErrorProductos] = useState("");
+
+  // Consultamos MySQL a través de Express.
+  useEffect(() => {
+    const controlador = new AbortController();
+
+    async function cargarProductos() {
+      try {
+        const respuesta = await fetch("/api/productos", {
+          signal: controlador.signal,
+        });
+
+        if (!respuesta.ok) {
+          throw new Error("No se pudo consultar el catálogo.");
+        }
+
+        const datos = await respuesta.json();
+
+        if (!Array.isArray(datos)) {
+          throw new Error("El formato del catálogo no es válido.");
+        }
+
+        setProductos(datos);
+      } catch (error) {
+        if (error.name !== "AbortError") {
+          console.error("Error al cargar productos:", error);
+
+          setErrorProductos(
+            "No se pudieron cargar los productos. Comprueba la conexión con el servidor.",
+          );
+        }
+      } finally {
+        if (!controlador.signal.aborted) {
+          setCargandoProductos(false);
+        }
+      }
+    }
+
+    cargarProductos();
+
+    return () => controlador.abort();
+  }, []);
+
+  // Mensaje para mostrar durante la carga o si falla la API.
+  const avisoProductos = cargandoProductos
+    ? "Cargando productos..."
+    : errorProductos;
+
   // Estado del carrito
   const [carrito, setCarrito] = useState(() => {
     try {
@@ -138,9 +188,9 @@ function App() {
   // Almacenamos solo los datos necesarios para el historial.
   function registrarPedidoDemo(pedido) {
     const nuevoRegistro = {
-      // Identificador temporal, diferente de los pedidos reales.
-      id: `DEMO-${Date.now()}`,
-
+      id: pedido.id
+        ? `NG-${String(pedido.id).padStart(5, "0")}`
+        : `DEMO-${Date.now()}`,
       // Fecha en la que se realiza la simulación.
       fecha: new Date().toLocaleDateString("es-ES"),
 
@@ -216,10 +266,16 @@ function App() {
                     <>
                       <HomeBanner />
 
-                      <ProductList
-                        productos={productos}
-                        agregarAlCarrito={agregarAlCarrito}
-                      />
+                      {avisoProductos ? (
+                        <p role={errorProductos ? "alert" : "status"}>
+                          {avisoProductos}
+                        </p>
+                      ) : (
+                        <ProductList
+                          productos={productos}
+                          agregarAlCarrito={agregarAlCarrito}
+                        />
+                      )}
                     </>
                   }
                 />
@@ -252,7 +308,12 @@ function App() {
                 <Route
                   path="/producto/:id"
                   element={
-                    <ProductDetailPage agregarAlCarrito={agregarAlCarrito} />
+                    <ProductDetailPage
+                      productos={productos}
+                      cargandoProductos={cargandoProductos}
+                      errorProductos={errorProductos}
+                      agregarAlCarrito={agregarAlCarrito}
+                    />
                   }
                 />
 

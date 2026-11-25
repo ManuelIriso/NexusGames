@@ -222,6 +222,14 @@
   outline-offset: 3px;
 }
 
+/* Mensaje de error al registrar un pedido */
+.checkout-error-pedido {
+  margin-top: 12px;
+  color: #ffabab;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
 @media (max-width: 600px) {
   .checkout-contenido {
     padding: 20px;
