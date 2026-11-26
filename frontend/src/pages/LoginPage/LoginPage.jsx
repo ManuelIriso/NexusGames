@@ -1,43 +1,43 @@
-// Importamos Link para navegar a otras páginas.
-import { Link } from "react-router";
-
-// Iconos para el formulario y para mostrar u ocultar la contraseña.
+import { Link, useNavigate } from "react-router";
 import { UserRound, Eye, EyeOff } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-// Hook de React para controlar los nuevos elementos.
-import { useState } from "react";
-// Importamos los estilos de esta página.
 import "./LoginPage.css";
 
-// Página que muestra el formulario de inicio de sesión.
-// Por ahora solo desarrollamos su interfaz visual.
 function LoginPage() {
-  // Controlamos si la contraseña se muestra en texto o permanece oculta.
-  const [mostrarContrasena, setMostrarContrasena] = useState(false);
+  const navigate = useNavigate();
 
-  // Recuperamos el correo si el usuario decidió recordarlo anteriormente.
+  // Configuración de Google.
+  const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+  const googleBotonRef = useRef(null);
+
+  // Estados del formulario.
+  const [mostrarContrasena, setMostrarContrasena] = useState(false);
+  const [password, setPassword] = useState("");
+  const [enviando, setEnviando] = useState(false);
+  const [mensaje, setMensaje] = useState("");
+  const [errorGoogle, setErrorGoogle] = useState("");
+
+  // Correo recordado.
   const [email, setEmail] = useState(
     () => localStorage.getItem("nexusGamesEmailRecordado") || "",
   );
 
-  // Comprobamos si hay un correo guardado para marcar la casilla.
   const [recordarme, setRecordarme] = useState(
     () => localStorage.getItem("nexusGamesEmailRecordado") !== null,
   );
 
-  // Actualizamos el correo al escribir.
-  // Si está marcada la casilla, también actualizamos el valor guardado.
   function manejarCambioEmail(evento) {
     const nuevoEmail = evento.target.value;
 
     setEmail(nuevoEmail);
+    setMensaje("");
 
     if (recordarme) {
       localStorage.setItem("nexusGamesEmailRecordado", nuevoEmail);
     }
   }
 
-  // Activamos o desactivamos el recuerdo del correo electrónico.
   function manejarRecordarme(evento) {
     const marcado = evento.target.checked;
 
@@ -49,16 +49,159 @@ function LoginPage() {
       localStorage.removeItem("nexusGamesEmailRecordado");
     }
   }
-  // Evitamos que el formulario recargue la página.
-  // La autenticación real se implementará con el backend.
-  function manejarLogin(evento) {
+
+  // Iniciamos sesión mediante nuestro backend.
+  const iniciarSesion = useCallback(
+    async (ruta, datos) => {
+      setEnviando(true);
+      setMensaje("");
+
+      try {
+        const respuesta = await fetch(ruta, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          credentials: "same-origin",
+          body: JSON.stringify(datos),
+        });
+
+        const resultado = await respuesta.json().catch(() => null);
+
+        if (!respuesta.ok || !resultado?.usuario) {
+          throw new Error(
+            resultado?.error || "No se ha podido iniciar sesión.",
+          );
+        }
+
+        // La sesión queda almacenada mediante una cookie protegida.
+        navigate("/perfil", { replace: true });
+      } catch (error) {
+        console.error("Error de inicio de sesión:", error);
+
+        setMensaje(
+          error.message || "No se ha podido conectar con el servidor.",
+        );
+      } finally {
+        setEnviando(false);
+      }
+    },
+    [navigate],
+  );
+
+  // Inicio de sesión con correo y contraseña.
+  async function manejarLogin(evento) {
     evento.preventDefault();
+
+    await iniciarSesion("/api/auth/login", {
+      email: email.trim(),
+      password,
+    });
   }
+
+  // Procesamos la credencial devuelta por Google.
+  const manejarRespuestaGoogle = useCallback(
+    async (respuestaGoogle) => {
+      if (!respuestaGoogle?.credential) {
+        setMensaje("Google no ha devuelto una credencial válida.");
+        return;
+      }
+
+      await iniciarSesion("/api/auth/google", {
+        credential: respuestaGoogle.credential,
+      });
+    },
+    [iniciarSesion],
+  );
+
+  // Cargamos el botón oficial de Google.
+  useEffect(() => {
+    // Si no tenemos el ID de Google, no cargamos el botón.
+    if (!googleClientId) {
+      return;
+    }
+
+    let activo = true;
+    const contenedor = googleBotonRef.current;
+
+    function mostrarBotonGoogle() {
+      if (!activo || !contenedor || !window.google?.accounts?.id) {
+        return;
+      }
+
+      contenedor.innerHTML = "";
+
+      window.google.accounts.id.initialize({
+        client_id: googleClientId,
+        callback: manejarRespuestaGoogle,
+        ux_mode: "popup",
+      });
+
+      // Adaptamos la anchura al espacio disponible.
+      const anchoBoton = Math.min(
+        400,
+        Math.floor(contenedor.getBoundingClientRect().width) || 350,
+      );
+
+      // NUEVO DISEÑO DEL BOTÓN DE GOOGLE.
+      window.google.accounts.id.renderButton(contenedor, {
+        type: "standard",
+        theme: "outline_dark",
+        size: "large",
+        text: "continue_with",
+        shape: "pill",
+        logo_alignment: "left",
+        width: anchoBoton,
+        locale: "es",
+      });
+    }
+
+    function manejarErrorGoogle() {
+      if (activo) {
+        setErrorGoogle("No se pudo cargar el acceso con Google.");
+      }
+    }
+
+    if (window.google?.accounts?.id) {
+      mostrarBotonGoogle();
+
+      return () => {
+        activo = false;
+        if (contenedor) contenedor.innerHTML = "";
+      };
+    }
+
+    const url = "https://accounts.google.com/gsi/client";
+
+    let script = document.querySelector(`script[src="${url}"]`);
+
+    if (!script) {
+      script = document.createElement("script");
+      script.src = url;
+      script.async = true;
+    }
+
+    script.addEventListener("load", mostrarBotonGoogle);
+    script.addEventListener("error", manejarErrorGoogle);
+
+    if (!script.parentNode) {
+      document.head.appendChild(script);
+    }
+
+    return () => {
+      activo = false;
+
+      script.removeEventListener("load", mostrarBotonGoogle);
+      script.removeEventListener("error", manejarErrorGoogle);
+
+      if (contenedor) contenedor.innerHTML = "";
+    };
+  }, [googleClientId, manejarRespuestaGoogle]);
 
   return (
     <section className="login-pagina">
       <div className="login-tarjeta">
-        {/* Encabezado de la página */}
+        {/* Encabezado */}
         <div className="login-encabezado">
           <UserRound size={42} aria-hidden="true" />
 
@@ -69,14 +212,11 @@ function LoginPage() {
 
         {/* Formulario de acceso */}
         <form onSubmit={manejarLogin}>
-          {/* Campo de correo electrónico */}
           <div className="login-campo">
             <label htmlFor="login-email">Correo electrónico</label>
 
             <input
-              // Su contenido depende del estado email.
               value={email}
-              // Actualizamos el correo cuando el usuario escribe.
               onChange={manejarCambioEmail}
               type="email"
               id="login-email"
@@ -87,25 +227,24 @@ function LoginPage() {
             />
           </div>
 
-          {/* Campo completo de contraseña */}
           <div className="login-campo">
             <label htmlFor="login-password">Contraseña</label>
 
-            {/* Contenedor que permite colocar el botón del ojo dentro del campo */}
             <div className="login-password-contenedor">
-              {/* Cambiamos el tipo del input según el estado.
-      password = caracteres ocultos.
-      text = caracteres visibles. */}
               <input
                 type={mostrarContrasena ? "text" : "password"}
                 id="login-password"
                 name="password"
                 placeholder="Introduce tu contraseña"
                 autoComplete="current-password"
+                value={password}
+                onChange={(evento) => {
+                  setPassword(evento.target.value);
+                  setMensaje("");
+                }}
                 required
               />
 
-              {/* Botón que alterna la visibilidad de la contraseña */}
               <button
                 type="button"
                 className="login-ver-password"
@@ -117,7 +256,6 @@ function LoginPage() {
                 }
                 aria-pressed={mostrarContrasena}
               >
-                {/* Mostramos el icono correspondiente al estado actual */}
                 {mostrarContrasena ? (
                   <EyeOff size={20} aria-hidden="true" />
                 ) : (
@@ -126,7 +264,8 @@ function LoginPage() {
               </button>
             </div>
           </div>
-          {/* Casilla para recordar el correo electrónico del usuario */}
+
+          {/* Recordar correo */}
           <label className="login-recordarme">
             <input
               type="checkbox"
@@ -137,34 +276,56 @@ function LoginPage() {
             <span>Recuérdame</span>
           </label>
 
-          {/* Aviso de funcionalidad pendiente */}
-          <p className="login-aviso">
-            El acceso a las cuentas estará disponible cuando implementemos el
-            backend.
-          </p>
+          {/* Errores de autenticación */}
+          {mensaje && (
+            <p className="login-aviso" role="alert">
+              {mensaje}
+            </p>
+          )}
 
-          {/* Botón deshabilitado hasta implementar autenticación */}
-          <button type="submit" className="login-boton" disabled>
-            Iniciar sesión (próximamente)
+          <button type="submit" className="login-boton" disabled={enviando}>
+            {enviando ? "Iniciando sesión..." : "Iniciar sesión"}
           </button>
         </form>
 
-        {/* Enlace para regresar a la portada */}
+        {/* Acceso mediante Google */}
+        <div
+          className="login-google"
+          style={{
+            marginTop: "24px",
+            textAlign: "center",
+          }}
+        >
+          <p style={{ marginBottom: "14px" }}>O continúa con</p>
+
+          <div
+            ref={googleBotonRef}
+            style={{
+              display: "flex",
+              justifyContent: "center",
+              width: "100%",
+              minHeight: "44px",
+            }}
+          />
+
+          {(!googleClientId || errorGoogle) && (
+            <p className="login-aviso" role="alert">
+              {!googleClientId
+                ? "Falta configurar el acceso con Google."
+                : errorGoogle}
+            </p>
+          )}
+        </div>
+
+        {/* Volver a la tienda */}
         <Link to="/" className="login-volver">
           Volver a la tienda
         </Link>
 
-        {/* Enlace para usuarios que todavía no tienen una cuenta */}
+        {/* Registro de usuarios */}
         <p className="login-registro">
           ¿No tienes cuenta? <Link to="/registro">Regístrate</Link>
         </p>
-
-        {/* Acceso temporal al perfil de usuario.
-    Permite mostrar el frontend durante las revisiones
-    sin necesidad de autenticarse realmente. */}
-        <Link to="/perfil" style={{ color: "white" }}>
-          Explorar perfil de demostración
-        </Link>
       </div>
     </section>
   );

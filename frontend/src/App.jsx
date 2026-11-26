@@ -27,6 +27,8 @@ import RegisterPage from "./pages/RegisterPage/RegisterPage";
 // Importamos la página del perfil de usuario.
 import ProfilePage from "./pages/ProfilePage/ProfilePage";
 
+import ProtectedRoute from "./components/ProtectedRoute/ProtectedRoute";
+
 function App() {
   const navigate = useNavigate();
   // Obtenemos la ruta actual de la aplicación.
@@ -328,7 +330,9 @@ function App() {
                 <Route
                   path="/perfil"
                   element={
-                    <ProfilePage pedidosRecientes={pedidosDemoUsuario} />
+                    <ProtectedRoute>
+                      <ProfilePage pedidosRecientes={pedidosDemoUsuario} />
+                    </ProtectedRoute>
                   }
                 />
 

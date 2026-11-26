@@ -1,45 +1,93 @@
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { UserRoundPlus, Eye, EyeOff } from "lucide-react";
 
-// Importamos los estilos exclusivos de la página.
 import "./RegisterPage.css";
 
-// Componente que muestra el formulario de registro.
+// Formulario de registro conectado al backend.
 function RegisterPage() {
-  // Estados que almacenan las contraseñas introducidas.
+  const navigate = useNavigate();
+
+  // Datos del nuevo usuario.
+  const [nombreCompleto, setNombreCompleto] = useState("");
+  const [email, setEmail] = useState("");
   const [contrasena, setContrasena] = useState("");
   const [confirmarContrasena, setConfirmarContrasena] = useState("");
 
-  // Estados que controlan la visibilidad de cada contraseña.
+  // Control de visibilidad de las contraseñas.
   const [mostrarContrasena, setMostrarContrasena] = useState(false);
   const [mostrarConfirmacion, setMostrarConfirmacion] = useState(false);
 
-  // Mensaje que aparecerá después de comprobar los datos.
+  // Control de mensajes y envío.
   const [mensaje, setMensaje] = useState("");
+  const [registrando, setRegistrando] = useState(false);
 
-  // Función que se ejecuta al enviar el formulario.
-  function manejarRegistro(evento) {
-    // Evitamos que el navegador recargue la página.
+  // Registrar una cuenta mediante Express.
+  async function manejarRegistro(evento) {
     evento.preventDefault();
 
-    // Comprobamos que ambas contraseñas sean iguales.
+    if (registrando) return;
+
+    setMensaje("");
+
+    // Validamos la coincidencia de contraseñas.
     if (contrasena !== confirmarContrasena) {
       setMensaje("Las contraseñas no coinciden.");
       return;
     }
 
-    // Los campos han pasado las comprobaciones básicas.
-    // No creamos ni guardamos una cuenta real.
-    setMensaje(
-      "Datos comprobados correctamente. El registro estará disponible cuando implementemos el backend.",
-    );
+    // Comprobación básica de longitud.
+    if (contrasena.length < 8) {
+      setMensaje("La contraseña debe tener al menos 8 caracteres.");
+      return;
+    }
+
+    // Exigimos nombre y apellidos.
+    if (nombreCompleto.trim().split(/\s+/).length < 2) {
+      setMensaje("Introduce tu nombre y apellidos.");
+      return;
+    }
+
+    setRegistrando(true);
+
+    try {
+      // Enviamos los datos al backend.
+      const respuesta = await fetch("/api/auth/registro", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "same-origin",
+        body: JSON.stringify({
+          nombreCompleto: nombreCompleto.trim(),
+          email: email.trim(),
+          password: contrasena,
+        }),
+      });
+
+      const resultado = await respuesta.json().catch(() => null);
+
+      // Comprobamos la respuesta de Express.
+      if (!respuesta.ok || !resultado?.usuario) {
+        throw new Error(resultado?.error || "No se pudo registrar la cuenta.");
+      }
+
+      // La cuenta se ha creado y el servidor
+      // ha iniciado la sesión mediante una cookie.
+      navigate("/perfil", { replace: true });
+    } catch (error) {
+      console.error("Error al registrar usuario:", error);
+
+      setMensaje(error.message || "No se pudo conectar con el servidor.");
+    } finally {
+      setRegistrando(false);
+    }
   }
 
   return (
     <section className="registro-pagina">
       <div className="registro-tarjeta">
-        {/* Encabezado del formulario */}
+        {/* Encabezado */}
         <div className="registro-encabezado">
           <UserRoundPlus size={42} aria-hidden="true" />
 
@@ -50,7 +98,7 @@ function RegisterPage() {
 
         {/* Formulario de registro */}
         <form onSubmit={manejarRegistro}>
-          {/* Campo del nombre completo */}
+          {/* Nombre y apellidos */}
           <div className="registro-campo">
             <label htmlFor="registro-nombre">Nombre y apellidos</label>
 
@@ -60,11 +108,16 @@ function RegisterPage() {
               name="nombre"
               placeholder="Introduce tu nombre completo"
               autoComplete="name"
+              value={nombreCompleto}
+              onChange={(evento) => {
+                setNombreCompleto(evento.target.value);
+                setMensaje("");
+              }}
               required
             />
           </div>
 
-          {/* Campo del correo electrónico */}
+          {/* Correo electrónico */}
           <div className="registro-campo">
             <label htmlFor="registro-email">Correo electrónico</label>
 
@@ -74,16 +127,20 @@ function RegisterPage() {
               name="email"
               placeholder="correo@ejemplo.com"
               autoComplete="email"
+              value={email}
+              onChange={(evento) => {
+                setEmail(evento.target.value);
+                setMensaje("");
+              }}
               required
             />
           </div>
 
-          {/* Campo de contraseña */}
+          {/* Contraseña */}
           <div className="registro-campo">
             <label htmlFor="registro-password">Contraseña</label>
 
             <div className="registro-password-contenedor">
-              {/* Cambiamos entre texto visible y oculto */}
               <input
                 type={mostrarContrasena ? "text" : "password"}
                 id="registro-password"
@@ -99,7 +156,6 @@ function RegisterPage() {
                 required
               />
 
-              {/* Botón para mostrar u ocultar la contraseña */}
               <button
                 type="button"
                 className="registro-ver-password"
@@ -119,7 +175,7 @@ function RegisterPage() {
             </div>
           </div>
 
-          {/* Campo de confirmación de contraseña */}
+          {/* Confirmar contraseña */}
           <div className="registro-campo">
             <label htmlFor="registro-confirmar">Confirmar contraseña</label>
 
@@ -139,7 +195,6 @@ function RegisterPage() {
                 required
               />
 
-              {/* Control independiente para mostrar la confirmación */}
               <button
                 type="button"
                 className="registro-ver-password"
@@ -159,20 +214,24 @@ function RegisterPage() {
             </div>
           </div>
 
-          {/* Mensaje de validación del formulario */}
+          {/* Mensajes de error */}
           {mensaje && (
-            <p className="registro-mensaje" role="status">
+            <p className="registro-mensaje" role="alert">
               {mensaje}
             </p>
           )}
 
-          {/* Ejecuta las comprobaciones sin registrar usuarios */}
-          <button type="submit" className="registro-boton">
-            Comprobar datos de registro
+          {/* Botón de registro */}
+          <button
+            type="submit"
+            className="registro-boton"
+            disabled={registrando}
+          >
+            {registrando ? "Creando cuenta..." : "Crear cuenta"}
           </button>
         </form>
 
-        {/* Enlace para usuarios que ya tienen cuenta */}
+        {/* Acceso para usuarios registrados */}
         <p className="registro-acceso">
           ¿Ya tienes cuenta? <Link to="/login">Iniciar sesión</Link>
         </p>

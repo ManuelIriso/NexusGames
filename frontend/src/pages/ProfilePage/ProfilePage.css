@@ -124,6 +124,56 @@
   max-width: 700px;
   margin: 16px auto 0;
 }
+/* Contenedor del botón de cierre de sesión */
+.perfil-cerrar-sesion-contenedor {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin: 25px 0;
+}
+
+/* Colocamos las dos acciones en la misma línea */
+.perfil-acciones-final {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-top: 28px;
+}
+
+/* Evitamos márgenes diferentes entre los botones */
+.perfil-acciones-final .perfil-volver {
+  margin: 0;
+}
+
+/* Contenedor del cierre de sesión */
+.perfil-cerrar-sesion-contenedor {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+/* Igualamos la tipografía del botón con el enlace */
+.perfil-acciones-final button.perfil-volver {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* Estado deshabilitado mientras se cierra sesión */
+.perfil-acciones-final button.perfil-volver:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Ajuste para pantallas móviles */
+@media (max-width: 480px) {
+  .perfil-acciones-final {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+}
 
 /* Una sola columna en móviles */
 @media (max-width: 700px) {

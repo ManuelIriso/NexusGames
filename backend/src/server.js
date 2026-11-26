@@ -1,35 +1,41 @@
 import "dotenv/config";
 import express from "express";
-
-import productosRoutes from "./routes/productosRoutes.js";
-import pedidosRoutes from "./routes/pedidosRoutes.js";
-
 import cookieParser from "cookie-parser";
 
+// Rutas de nuestra aplicación.
+import productosRoutes from "./routes/productosRoutes.js";
+import pedidosRoutes from "./routes/pedidosRoutes.js";
+import authRoutes from "./routes/authRoutes.js";
+
+// Creamos la aplicación Express.
 const app = express();
 
+// Puerto del servidor.
 const PORT = process.env.PORT || 3000;
 
-// Permite recibir datos JSON en peticiones POST.
+// Permitimos recibir datos JSON desde React.
 app.use(express.json({ limit: "100kb" }));
 
-// Permite leer las cookies enviadas por el navegador.
+// Permitimos leer las cookies de las sesiones.
 app.use(cookieParser());
 
-// Ruta de comprobación del servidor.
+// Ruta para comprobar que el servidor funciona.
 app.get("/api/saludo", (req, res) => {
   res.json({
     mensaje: "Bienvenido a la API de Nexus Games",
   });
 });
 
-// Rutas del catálogo.
+// API de productos.
 app.use("/api/productos", productosRoutes);
 
-// Rutas de pedidos.
+// API de pedidos.
 app.use("/api/pedidos", pedidosRoutes);
 
-// Inicio del servidor.
+// API de autenticación de usuarios.
+app.use("/api/auth", authRoutes);
+
+// Ponemos en funcionamiento el servidor.
 app.listen(PORT, () => {
   console.log(`Servidor Nexus Games funcionando en el puerto ${PORT}`);
 });

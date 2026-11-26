@@ -1,8 +1,7 @@
-import { Link } from "react-router";
-// Componentes para animar los apartados del perfil.
+import { Link, Navigate, useNavigate } from "react-router";
 import { AnimatePresence, motion } from "motion/react";
+import { useEffect, useState } from "react";
 
-// Importamos los iconos del área de usuario.
 import {
   CircleUserRound,
   UserRound,
@@ -11,61 +10,151 @@ import {
   LockKeyhole,
 } from "lucide-react";
 
-// Estilos exclusivos de la página.
 import "./ProfilePage.css";
 
-// Hook para controlar la apertura del apartado.
-import { useState } from "react";
-
-// Componente reutilizable de los datos personales.
 import ProfilePersonalData from "../../components/ProfilePersonalData/ProfilePersonalData";
-
-// Componente para gestionar las direcciones del usuario.
 import ProfileAddress from "../../components/ProfileAddress/ProfileAddress";
-
-// Componente que muestra el historial de pedidos del usuario.
 import ProfileOrders from "../../components/ProfileOrders/ProfileOrders";
-
-// Componente para gestionar la seguridad del perfil.
 import ProfileSecurity from "../../components/ProfileSecurity/ProfileSecurity";
 
-// Página principal del área personal.
-// Por ahora mostramos su estructura visual sin datos reales.
 function ProfilePage({ pedidosRecientes = [] }) {
-  // Identifica el apartado seleccionado.
-  // null indica que no hay ninguno abierto.
+  const navigate = useNavigate();
+
+  // Apartado del perfil que está abierto.
   const [apartadoAbierto, setApartadoAbierto] = useState(null);
 
-  // Abre un apartado o lo cierra si ya estaba seleccionado.
+  // Datos reales del usuario autenticado.
+  const [usuario, setUsuario] = useState(null);
+  const [cargandoUsuario, setCargandoUsuario] = useState(true);
+  const [errorUsuario, setErrorUsuario] = useState("");
+
+  // Control del cierre de sesión.
+  const [cerrandoSesion, setCerrandoSesion] = useState(false);
+  const [errorSesion, setErrorSesion] = useState("");
+
+  // Recuperamos el usuario desde nuestro backend.
+  useEffect(() => {
+    const controlador = new AbortController();
+
+    async function cargarUsuario() {
+      try {
+        const respuesta = await fetch("/api/auth/me", {
+          credentials: "same-origin",
+          signal: controlador.signal,
+        });
+
+        if (!respuesta.ok) {
+          throw new Error("No se pudo comprobar la sesión.");
+        }
+
+        const datos = await respuesta.json();
+
+        if (!controlador.signal.aborted) {
+          setUsuario(datos.usuario || null);
+        }
+      } catch (error) {
+        if (!controlador.signal.aborted) {
+          console.error("Error al cargar usuario:", error);
+          setErrorUsuario("No se pudieron recuperar los datos de tu cuenta.");
+        }
+      } finally {
+        if (!controlador.signal.aborted) {
+          setCargandoUsuario(false);
+        }
+      }
+    }
+
+    cargarUsuario();
+
+    return () => controlador.abort();
+  }, []);
+
+  // Abre o cierra un apartado.
   function alternarApartado(apartado) {
     setApartadoAbierto((actual) => (actual === apartado ? null : apartado));
   }
 
+  // Cerramos la sesión en Express y MySQL.
+  async function cerrarSesion() {
+    if (cerrandoSesion) return;
+
+    setCerrandoSesion(true);
+    setErrorSesion("");
+
+    try {
+      const respuesta = await fetch("/api/auth/logout", {
+        method: "POST",
+        credentials: "same-origin",
+      });
+
+      if (!respuesta.ok) {
+        throw new Error("No se pudo cerrar la sesión.");
+      }
+
+      // Evitamos la selección automática de Google.
+      window.google?.accounts?.id?.disableAutoSelect?.();
+
+      // Volvemos al login.
+      navigate("/login", { replace: true });
+    } catch (error) {
+      setErrorSesion(error.message || "No se pudo cerrar la sesión.");
+    } finally {
+      setCerrandoSesion(false);
+    }
+  }
+
+  // Esperamos a recibir los datos de MySQL.
+  if (cargandoUsuario) {
+    return (
+      <section className="perfil-pagina">
+        <p role="status">Cargando datos de tu cuenta...</p>
+      </section>
+    );
+  }
+
+  // Mostramos el error sin exponer datos personales.
+  if (errorUsuario) {
+    return (
+      <section className="perfil-pagina">
+        <p role="alert">{errorUsuario}</p>
+        <Link to="/" className="perfil-volver">
+          Volver a la tienda
+        </Link>
+      </section>
+    );
+  }
+
+  // Sin usuario autenticado, no mostramos el perfil.
+  if (!usuario) {
+    return <Navigate to="/login" replace />;
+  }
+
   return (
     <section className="perfil-pagina">
-      {/* Encabezado del área personal */}
+      {/* Encabezado del perfil */}
       <div className="perfil-encabezado">
         <CircleUserRound size={42} aria-hidden="true" />
 
         <div>
           <h1>Mi cuenta</h1>
-          <p>Gestiona tu información personal en Nexus Games.</p>
+
+          <p>Bienvenido a Nexus Games, {usuario.nombre}.</p>
         </div>
       </div>
 
-      {/* Aviso de que todavía no existe autenticación real */}
+      {/* Información real de la sesión */}
       <p className="perfil-aviso">
-        Vista de demostración. Las cuentas de usuario estarán disponibles cuando
-        implementemos el backend.
+        Sesión iniciada como <strong>{usuario.email}</strong>.
       </p>
 
-      {/* Contenedor de los diferentes apartados del perfil */}
-
+      {/* Tarjetas de navegación */}
       <div className="perfil-secciones">
-        {/* Botón de datos personales */}
+        {/* Datos personales */}
         <button
           type="button"
-          className={`perfil-tarjeta ${apartadoAbierto === "datos" ? "perfil-tarjeta-activa" : ""}`}
+          className={`perfil-tarjeta ${
+            apartadoAbierto === "datos" ? "perfil-tarjeta-activa" : ""
+          }`}
           onClick={() => alternarApartado("datos")}
           aria-expanded={apartadoAbierto === "datos"}
         >
@@ -73,10 +162,12 @@ function ProfilePage({ pedidosRecientes = [] }) {
           <h2>Datos personales</h2>
         </button>
 
-        {/* Botón de direcciones */}
+        {/* Direcciones */}
         <button
           type="button"
-          className={`perfil-tarjeta ${apartadoAbierto === "direcciones" ? "perfil-tarjeta-activa" : ""}`}
+          className={`perfil-tarjeta ${
+            apartadoAbierto === "direcciones" ? "perfil-tarjeta-activa" : ""
+          }`}
           onClick={() => alternarApartado("direcciones")}
           aria-expanded={apartadoAbierto === "direcciones"}
         >
@@ -84,10 +175,12 @@ function ProfilePage({ pedidosRecientes = [] }) {
           <h2>Mis direcciones</h2>
         </button>
 
-        {/* Botón del historial de pedidos */}
+        {/* Historial de pedidos */}
         <button
           type="button"
-          className={`perfil-tarjeta ${apartadoAbierto === "pedidos" ? "perfil-tarjeta-activa" : ""}`}
+          className={`perfil-tarjeta ${
+            apartadoAbierto === "pedidos" ? "perfil-tarjeta-activa" : ""
+          }`}
           onClick={() => alternarApartado("pedidos")}
           aria-expanded={apartadoAbierto === "pedidos"}
         >
@@ -95,10 +188,12 @@ function ProfilePage({ pedidosRecientes = [] }) {
           <h2>Mis pedidos</h2>
         </button>
 
-        {/* Botón de seguridad de la cuenta */}
+        {/* Seguridad */}
         <button
           type="button"
-          className={`perfil-tarjeta ${apartadoAbierto === "seguridad" ? "perfil-tarjeta-activa" : ""}`}
+          className={`perfil-tarjeta ${
+            apartadoAbierto === "seguridad" ? "perfil-tarjeta-activa" : ""
+          }`}
           onClick={() => alternarApartado("seguridad")}
           aria-expanded={apartadoAbierto === "seguridad"}
         >
@@ -107,9 +202,8 @@ function ProfilePage({ pedidosRecientes = [] }) {
         </button>
       </div>
 
-      {/* Controlamos la entrada y salida animada de los apartados */}
+      {/* Transiciones de los apartados */}
       <AnimatePresence mode="wait" initial={false}>
-        {/* Mostramos el contenido solamente si hay un apartado abierto */}
         {apartadoAbierto && (
           <motion.div
             key={apartadoAbierto}
@@ -135,27 +229,47 @@ function ProfilePage({ pedidosRecientes = [] }) {
             }}
             style={{ overflow: "hidden" }}
           >
-            {/* Apartado de datos personales */}
-            {apartadoAbierto === "datos" && <ProfilePersonalData />}
+            {/* Pasamos el usuario real a Datos personales */}
+            {apartadoAbierto === "datos" && (
+              <ProfilePersonalData
+                usuario={usuario}
+                onUsuarioActualizado={setUsuario}
+              />
+            )}
 
-            {/* Apartado de direcciones */}
+            {/* Direcciones */}
             {apartadoAbierto === "direcciones" && <ProfileAddress />}
 
-            {/* Apartado del historial de pedidos */}
+            {/* Pedidos */}
             {apartadoAbierto === "pedidos" && (
               <ProfileOrders pedidosRecientes={pedidosRecientes} />
             )}
 
-            {/* Apartado de seguridad */}
+            {/* Seguridad */}
             {apartadoAbierto === "seguridad" && <ProfileSecurity />}
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Enlace para regresar a la portada */}
-      <Link to="/" className="perfil-volver">
-        Volver a la tienda
-      </Link>
+      {/* Acciones finales del perfil */}
+      <div className="perfil-acciones-final">
+        <Link to="/" className="perfil-volver">
+          Volver a la tienda
+        </Link>
+
+        <div className="perfil-cerrar-sesion-contenedor">
+          <button
+            type="button"
+            className="perfil-volver"
+            onClick={cerrarSesion}
+            disabled={cerrandoSesion}
+          >
+            {cerrandoSesion ? "Cerrando sesión..." : "Cerrar sesión"}
+          </button>
+
+          {errorSesion && <p role="alert">{errorSesion}</p>}
+        </div>
+      </div>
     </section>
   );
 }

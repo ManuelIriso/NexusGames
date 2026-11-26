@@ -1,35 +1,37 @@
 import { useState } from "react";
-import "./ProfilePersonalData.css";
-
-// Permite animar el cambio entre consulta y edición.
 import { AnimatePresence, motion } from "motion/react";
 
-function ProfilePersonalData() {
-  // Datos ficticios para probar el perfil sin backend.
-  const [datos, setDatos] = useState({
-    nombre: "Usuario",
-    apellidos: "Demostración",
-    email: "demo@nexusgames.test",
-    telefono: "",
+import "./ProfilePersonalData.css";
+
+// Formulario de datos personales conectado con MySQL.
+function ProfilePersonalData({ usuario, onUsuarioActualizado }) {
+  // Datos temporales del formulario.
+  const [borrador, setBorrador] = useState({
+    nombre: usuario.nombre || "",
+    apellidos: usuario.apellidos || "",
+    telefono: usuario.telefono || "",
   });
 
-  // Copia temporal que utilizaremos durante la edición.
-  const [borrador, setBorrador] = useState(datos);
-
-  // Controla si estamos consultando o modificando los datos.
+  // Estado de la edición y los mensajes.
   const [editando, setEditando] = useState(false);
-
-  // Mensaje informativo después de guardar.
+  const [guardando, setGuardando] = useState(false);
   const [mensaje, setMensaje] = useState("");
+  const [error, setError] = useState("");
 
-  // Activamos el modo edición con los datos actuales.
+  // Activamos la edición con los datos reales.
   function activarEdicion() {
-    setBorrador({ ...datos });
+    setBorrador({
+      nombre: usuario.nombre || "",
+      apellidos: usuario.apellidos || "",
+      telefono: usuario.telefono || "",
+    });
+
     setMensaje("");
+    setError("");
     setEditando(true);
   }
 
-  // Actualizamos solamente el campo que se está escribiendo.
+  // Actualizamos el campo que el usuario modifica.
   function manejarCambio(evento) {
     const { name, value } = evento.target;
 
@@ -39,42 +41,81 @@ function ProfilePersonalData() {
     }));
   }
 
-  // Comprobamos los datos y actualizamos la vista.
-  function guardarCambios(evento) {
+  // Guardamos los cambios en MySQL.
+  async function guardarCambios(evento) {
     evento.preventDefault();
 
-    // Evitamos nombres y apellidos compuestos solo por espacios.
+    if (guardando) return;
+
+    setMensaje("");
+    setError("");
+
     if (!borrador.nombre.trim() || !borrador.apellidos.trim()) {
-      setMensaje("El nombre y los apellidos no pueden estar vacíos.");
+      setError("El nombre y los apellidos no pueden estar vacíos.");
       return;
     }
 
-    // Guardamos los cambios únicamente en el estado de React.
-    setDatos({
-      ...borrador,
-      nombre: borrador.nombre.trim(),
-      apellidos: borrador.apellidos.trim(),
-      email: borrador.email.trim(),
+    setGuardando(true);
+
+    try {
+      // Enviamos los datos al servidor Express.
+      const respuesta = await fetch("/api/auth/me", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "same-origin",
+        body: JSON.stringify({
+          nombre: borrador.nombre.trim(),
+          apellidos: borrador.apellidos.trim(),
+          telefono: borrador.telefono.trim(),
+        }),
+      });
+
+      const resultado = await respuesta.json().catch(() => null);
+
+      if (!respuesta.ok || !resultado?.usuario) {
+        throw new Error(
+          resultado?.error || "No se pudieron guardar los cambios.",
+        );
+      }
+
+      // Actualizamos el usuario del componente padre.
+      // Esto también actualiza el saludo de Mi cuenta.
+      onUsuarioActualizado(resultado.usuario);
+
+      // Volvemos al modo consulta.
+      setEditando(false);
+      setMensaje("Datos personales guardados correctamente.");
+    } catch (error) {
+      console.error("Error al actualizar datos:", error);
+
+      setError(error.message || "No se pudo conectar con el servidor.");
+    } finally {
+      setGuardando(false);
+    }
+  }
+
+  // Cancelamos la edición sin guardar.
+  function cancelarEdicion() {
+    if (guardando) return;
+
+    setBorrador({
+      nombre: usuario.nombre || "",
+      apellidos: usuario.apellidos || "",
+      telefono: usuario.telefono || "",
     });
 
     setEditando(false);
-    setMensaje(
-      "Cambios aplicados en la demostración. No se han guardado en el servidor.",
-    );
-  }
-
-  // Descartamos las modificaciones y volvemos al modo consulta.
-  function cancelarEdicion() {
-    setBorrador({ ...datos });
-    setEditando(false);
     setMensaje("");
+    setError("");
   }
 
   return (
     <section className="perfil-datos-personales">
       <h2>Mis datos personales</h2>
 
-      {/* Animamos el cambio entre consultar y modificar los datos */}
+      {/* Animación entre consulta y edición */}
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
           key={editando ? "edicion" : "consulta"}
@@ -87,32 +128,31 @@ function ProfilePersonalData() {
           }}
           style={{ overflow: "hidden" }}
         >
-          {/* MODO CONSULTA: mostramos los datos sin permitir editarlos */}
+          {/* MODO CONSULTA */}
           {!editando ? (
             <>
               <div className="perfil-datos-lista">
                 <div className="perfil-dato">
                   <span>Nombre</span>
-                  <p>{datos.nombre}</p>
+                  <p>{usuario.nombre}</p>
                 </div>
 
                 <div className="perfil-dato">
                   <span>Apellidos</span>
-                  <p>{datos.apellidos}</p>
+                  <p>{usuario.apellidos}</p>
                 </div>
 
                 <div className="perfil-dato">
                   <span>Correo electrónico</span>
-                  <p>{datos.email}</p>
+                  <p>{usuario.email}</p>
                 </div>
 
                 <div className="perfil-dato">
                   <span>Teléfono</span>
-                  <p>{datos.telefono || "No indicado"}</p>
+                  <p>{usuario.telefono || "No indicado"}</p>
                 </div>
               </div>
 
-              {/* Botón que permite comenzar a modificar los datos */}
               <button
                 type="button"
                 className="perfil-datos-boton"
@@ -122,10 +162,12 @@ function ProfilePersonalData() {
               </button>
             </>
           ) : (
-            /* MODO EDICIÓN: mostramos el formulario */
+            /* MODO EDICIÓN */
             <form onSubmit={guardarCambios}>
+              {/* Nombre */}
               <div className="perfil-datos-campo">
                 <label htmlFor="perfil-nombre">Nombre</label>
+
                 <input
                   type="text"
                   id="perfil-nombre"
@@ -133,12 +175,15 @@ function ProfilePersonalData() {
                   value={borrador.nombre}
                   onChange={manejarCambio}
                   autoComplete="given-name"
+                  maxLength={100}
                   required
                 />
               </div>
 
+              {/* Apellidos */}
               <div className="perfil-datos-campo">
                 <label htmlFor="perfil-apellidos">Apellidos</label>
+
                 <input
                   type="text"
                   id="perfil-apellidos"
@@ -146,25 +191,30 @@ function ProfilePersonalData() {
                   value={borrador.apellidos}
                   onChange={manejarCambio}
                   autoComplete="family-name"
+                  maxLength={150}
                   required
                 />
               </div>
 
+              {/* Correo electrónico no editable */}
               <div className="perfil-datos-campo">
                 <label htmlFor="perfil-email">Correo electrónico</label>
+
                 <input
                   type="email"
                   id="perfil-email"
                   name="email"
-                  value={borrador.email}
-                  onChange={manejarCambio}
+                  value={usuario.email}
                   autoComplete="email"
-                  required
+                  readOnly
+                  title="El correo de acceso no se puede modificar desde aquí"
                 />
               </div>
 
+              {/* Teléfono */}
               <div className="perfil-datos-campo">
                 <label htmlFor="perfil-telefono">Teléfono</label>
+
                 <input
                   type="tel"
                   id="perfil-telefono"
@@ -172,33 +222,44 @@ function ProfilePersonalData() {
                   value={borrador.telefono}
                   onChange={manejarCambio}
                   autoComplete="tel"
+                  maxLength={20}
                 />
               </div>
 
-              {/* Acciones disponibles durante la edición */}
+              {/* Acciones del formulario */}
               <div className="perfil-datos-acciones">
-                <button type="submit" className="perfil-datos-boton">
-                  Guardar cambios
+                <button
+                  type="submit"
+                  className="perfil-datos-boton"
+                  disabled={guardando}
+                >
+                  {guardando ? "Guardando..." : "Guardar cambios"}
                 </button>
 
                 <button
                   type="button"
                   className="perfil-datos-cancelar"
                   onClick={cancelarEdicion}
+                  disabled={guardando}
                 >
                   Cancelar
                 </button>
               </div>
             </form>
           )}
-          {/* Cerramos el contenedor animado */}
         </motion.div>
       </AnimatePresence>
 
-      {/* Mensaje después de guardar o detectar un problema */}
+      {/* Mensajes de confirmación o error */}
       {mensaje && (
         <p className="perfil-datos-mensaje" role="status">
           {mensaje}
+        </p>
+      )}
+
+      {error && (
+        <p className="perfil-datos-mensaje" role="alert">
+          {error}
         </p>
       )}
     </section>
