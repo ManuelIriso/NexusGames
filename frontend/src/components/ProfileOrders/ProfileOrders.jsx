@@ -20,7 +20,7 @@ function formatearPrecio(importe) {
   });
 }
 
-// Calculamos el total del pedido.
+// Calculamos el total con los importes de MySQL.
 function calcularTotal(pedido) {
   const subtotal = pedido.productos.reduce(
     (total, producto) =>
@@ -31,38 +31,49 @@ function calcularTotal(pedido) {
   return subtotal + Number(pedido.envio);
 }
 
-function ProfileOrders({ pedidosRecientes = [] }) {
+function ProfileOrders() {
+  // Controlamos qué pedido tiene los detalles abiertos.
   const [pedidoAbierto, setPedidoAbierto] = useState(null);
 
-  // Pedidos recuperados desde MySQL.
+  // Pedidos reales recuperados desde MySQL.
   const [pedidosGuardados, setPedidosGuardados] = useState([]);
+
+  // Estados de carga y error.
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
 
-  // Consultamos los pedidos asociados a este navegador.
+  // ==================================================
+  // RECUPERAR LOS PEDIDOS DEL USUARIO AUTENTICADO
+  // ==================================================
+
   useEffect(() => {
     const controlador = new AbortController();
 
     async function cargarPedidos() {
       try {
         const respuesta = await fetch("/api/pedidos/mios", {
+          credentials: "same-origin",
           signal: controlador.signal,
         });
 
-        if (!respuesta.ok) {
-          throw new Error("No se pudo consultar el historial.");
-        }
+        const datos = await respuesta.json().catch(() => null);
 
-        const datos = await respuesta.json();
+        if (!respuesta.ok) {
+          throw new Error(datos?.error || "No se pudo consultar el historial.");
+        }
 
         if (!Array.isArray(datos)) {
-          throw new Error("Respuesta del servidor no válida.");
+          throw new Error("El servidor ha devuelto un historial no válido.");
         }
 
-        setPedidosGuardados(datos);
-      } catch (error) {
+        // Los pedidos proceden exclusivamente de MySQL.
         if (!controlador.signal.aborted) {
-          console.error("Error al recuperar pedidos:", error);
+          setPedidosGuardados(datos);
+        }
+      } catch (errorCarga) {
+        if (!controlador.signal.aborted) {
+          console.error("Error al recuperar pedidos:", errorCarga);
+
           setError("No se pudo cargar el historial de pedidos.");
         }
       } finally {
@@ -74,20 +85,11 @@ function ProfileOrders({ pedidosRecientes = [] }) {
 
     cargarPedidos();
 
+    // Cancelamos la petición si se cierra el apartado.
     return () => controlador.abort();
   }, []);
 
-  // Combinamos los pedidos recientes y los recuperados de MySQL.
-  // Evitamos mostrar dos veces un mismo pedido.
-  const pedidosVisibles = [
-    ...new Map(
-      [...pedidosRecientes, ...pedidosGuardados].map((pedido) => [
-        String(pedido.id),
-        pedido,
-      ]),
-    ).values(),
-  ];
-
+  // Abrimos o cerramos los detalles de un pedido.
   function alternarPedido(id) {
     setPedidoAbierto((anterior) => (anterior === id ? null : id));
   }
@@ -97,110 +99,147 @@ function ProfileOrders({ pedidosRecientes = [] }) {
       <h2>Mis pedidos</h2>
 
       <p className="perfil-pedidos-aviso">
-        Historial de compras de demostración realizadas desde este navegador. No
-        se ha efectuado ningún cobro real.
+        Aquí puedes consultar el historial de compras asociadas a tu cuenta de
+        Nexus Games. Las compras son simuladas y no se ha efectuado ningún cobro
+        real.
       </p>
 
+      {/* Estado de carga */}
       {cargando && <p role="status">Cargando pedidos...</p>}
 
+      {/* Error del servidor */}
       {error && <p role="alert">{error}</p>}
 
-      {!cargando && pedidosVisibles.length === 0 && !error && (
+      {/* Cuenta sin pedidos */}
+      {!cargando && !error && pedidosGuardados.length === 0 && (
         <p className="perfil-pedidos-aviso">
-          Todavía no tienes pedidos registrados desde este navegador.
+          Todavía no tienes pedidos asociados a tu cuenta.
         </p>
       )}
 
-      <div className="perfil-pedidos-lista">
-        {pedidosVisibles.map((pedido) => (
-          <article key={pedido.id} className="perfil-pedidos-tarjeta">
-            {/* Cabecera del pedido */}
-            <div className="perfil-pedidos-cabecera">
-              <div>
-                <h3>Pedido {pedido.id}</h3>
-                <p>Fecha: {pedido.fecha}</p>
+      {/* ==========================================
+          LISTADO DE PEDIDOS
+          ========================================== */}
+
+      {!cargando && !error && (
+        <div className="perfil-pedidos-lista">
+          {pedidosGuardados.map((pedido) => (
+            <article key={pedido.id} className="perfil-pedidos-tarjeta">
+              {/* Cabecera del pedido */}
+              <div className="perfil-pedidos-cabecera">
+                <div>
+                  <h3>Pedido {pedido.id}</h3>
+                  <p>Fecha: {pedido.fecha}</p>
+                </div>
+
+                <span
+                  className={
+                    `perfil-pedidos-estado ` +
+                    `perfil-pedidos-estado--${
+                      coloresEstado[pedido.estado] || "desconocido"
+                    }`
+                  }
+                >
+                  {pedido.estado}
+                </span>
               </div>
 
-              <span
-                className={`perfil-pedidos-estado perfil-pedidos-estado--${
-                  coloresEstado[pedido.estado] || "desconocido"
-                }`}
+              {/* Resumen económico */}
+              <div className="perfil-pedidos-resumen">
+                <span>Total del pedido</span>
+
+                <strong>{formatearPrecio(calcularTotal(pedido))}</strong>
+              </div>
+
+              {/* Botón para desplegar detalles */}
+              <button
+                type="button"
+                className="perfil-pedidos-boton"
+                onClick={() => alternarPedido(pedido.id)}
+                aria-expanded={pedidoAbierto === pedido.id}
+                aria-controls={`detalle-${pedido.id}`}
               >
-                {pedido.estado}
-              </span>
-            </div>
+                {pedidoAbierto === pedido.id
+                  ? "Ocultar detalles"
+                  : "Ver detalles"}
+              </button>
 
-            {/* Resumen */}
-            <div className="perfil-pedidos-resumen">
-              <span>Total del pedido</span>
-              <strong>{formatearPrecio(calcularTotal(pedido))}</strong>
-            </div>
+              {/* ==================================
+                  DETALLES ANIMADOS DEL PEDIDO
+                  ================================== */}
 
-            <button
-              type="button"
-              className="perfil-pedidos-boton"
-              onClick={() => alternarPedido(pedido.id)}
-              aria-expanded={pedidoAbierto === pedido.id}
-              aria-controls={`detalle-${pedido.id}`}
-            >
-              {pedidoAbierto === pedido.id
-                ? "Ocultar detalles"
-                : "Ver detalles"}
-            </button>
+              <AnimatePresence initial={false}>
+                {pedidoAbierto === pedido.id && (
+                  <motion.div
+                    key={`detalle-${pedido.id}`}
+                    id={`detalle-${pedido.id}`}
+                    className="perfil-pedidos-detalles"
+                    initial={{
+                      opacity: 0,
+                      height: 0,
+                      y: -10,
+                    }}
+                    animate={{
+                      opacity: 1,
+                      height: "auto",
+                      y: 0,
+                    }}
+                    exit={{
+                      opacity: 0,
+                      height: 0,
+                      y: -10,
+                    }}
+                    transition={{
+                      duration: 0.6,
+                      ease: "easeInOut",
+                    }}
+                    style={{ overflow: "hidden" }}
+                  >
+                    <h4>Productos del pedido</h4>
 
-            {/* Conservamos la animación que ya funciona */}
-            <AnimatePresence initial={false}>
-              {pedidoAbierto === pedido.id && (
-                <motion.div
-                  key={`detalle-${pedido.id}`}
-                  id={`detalle-${pedido.id}`}
-                  className="perfil-pedidos-detalles"
-                  initial={{ opacity: 0, height: 0, y: -10 }}
-                  animate={{ opacity: 1, height: "auto", y: 0 }}
-                  exit={{ opacity: 0, height: 0, y: -10 }}
-                  transition={{
-                    duration: 0.6,
-                    ease: "easeInOut",
-                  }}
-                  style={{ overflow: "hidden" }}
-                >
-                  <h4>Productos del pedido</h4>
+                    {/* Productos comprados */}
+                    {pedido.productos.map((producto, indice) => (
+                      <div
+                        key={`${pedido.id}-${indice}`}
+                        className="perfil-pedidos-producto"
+                      >
+                        <div>
+                          <p>{producto.nombre}</p>
 
-                  {pedido.productos.map((producto, indice) => (
-                    <div
-                      key={`${pedido.id}-${indice}`}
-                      className="perfil-pedidos-producto"
-                    >
-                      <div>
-                        <p>{producto.nombre}</p>
-                        <small>Cantidad: {producto.cantidad}</small>
+                          <small>Cantidad: {producto.cantidad}</small>
+                        </div>
+
+                        <span>
+                          {formatearPrecio(
+                            Number(producto.precio) * Number(producto.cantidad),
+                          )}
+                        </span>
                       </div>
+                    ))}
 
-                      <span>
-                        {formatearPrecio(
-                          Number(producto.precio) * Number(producto.cantidad),
-                        )}
-                      </span>
+                    {/* Total del pedido */}
+                    <div className="perfil-pedidos-total">
+                      <p>
+                        <span>Gastos de envío</span>
+
+                        <span>{formatearPrecio(pedido.envio)}</span>
+                      </p>
+
+                      <p>
+                        <strong>Total</strong>
+
+                        <strong>
+                          {formatearPrecio(calcularTotal(pedido))}
+                        </strong>
+                      </p>
                     </div>
-                  ))}
-
-                  <div className="perfil-pedidos-total">
-                    <p>
-                      <span>Gastos de envío</span>
-                      <span>{formatearPrecio(pedido.envio)}</span>
-                    </p>
-
-                    <p>
-                      <strong>Total</strong>
-                      <strong>{formatearPrecio(calcularTotal(pedido))}</strong>
-                    </p>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </article>
-        ))}
-      </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </article>
+          ))}
+        </div>
+      )}
     </section>
   );
 }

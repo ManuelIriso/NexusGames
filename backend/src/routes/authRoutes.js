@@ -51,6 +51,7 @@ function usuarioPublico(fila) {
     email: fila.email,
     telefono: fila.telefono || "",
     proveedor: fila.google_sub ? "google" : "local",
+    rol: fila.rol === "admin" ? "admin" : "cliente",
   };
 }
 
@@ -170,6 +171,7 @@ router.post("/registro", limitarIntentos, async (req, res) => {
         email: correo,
         telefono: "",
         proveedor: "local",
+        rol: "cliente",
       },
     });
   } catch (error) {
@@ -197,7 +199,7 @@ router.post("/login", limitarIntentos, async (req, res) => {
     const [filas] = await pool.execute(
       `SELECT
          id, nombre, apellidos, email,
-         telefono, password_hash, google_sub
+         telefono, password_hash, google_sub, rol
        FROM usuarios
        WHERE email = ?
        LIMIT 1`,
@@ -281,7 +283,7 @@ router.post("/google", limitarIntentos, async (req, res) => {
     let [filas] = await pool.execute(
       `SELECT
          id, nombre, apellidos, email,
-         telefono, google_sub
+         telefono, google_sub, rol
        FROM usuarios
        WHERE google_sub = ?
        LIMIT 1`,
@@ -334,6 +336,7 @@ router.post("/google", limitarIntentos, async (req, res) => {
         email: correo,
         telefono: null,
         google_sub: identidad.sub,
+        rol: "cliente",
       };
     }
 
@@ -419,7 +422,7 @@ router.patch("/me", async (req, res) => {
 
     // Recuperamos los datos actualizados.
     const [usuarios] = await pool.execute(
-      `SELECT id, nombre, apellidos, email, telefono, google_sub
+      `SELECT id, nombre, apellidos, email, telefono, google_sub, rol
        FROM usuarios
        WHERE id = ?
        LIMIT 1`,
@@ -432,6 +435,139 @@ router.patch("/me", async (req, res) => {
     });
   } catch (error) {
     return errorControlado(res, error, "actualización de perfil");
+  }
+});
+
+// =====================================================
+// PATCH /api/auth/password
+// Cambio seguro de contraseña del usuario autenticado.
+// =====================================================
+
+router.patch("/password", limitarIntentos, async (req, res) => {
+  const token = cookieValida(req);
+
+  if (!token) {
+    return res.status(401).json({
+      error: "Debes iniciar sesión para cambiar tu contraseña.",
+    });
+  }
+
+  const { contrasenaActual, nuevaContrasena } = req.body || {};
+
+  // Comprobamos los datos recibidos.
+  if (
+    typeof contrasenaActual !== "string" ||
+    !contrasenaActual ||
+    Buffer.byteLength(contrasenaActual, "utf8") > 256
+  ) {
+    return res.status(400).json({
+      error: "Introduce tu contraseña actual.",
+    });
+  }
+
+  if (
+    typeof nuevaContrasena !== "string" ||
+    Buffer.byteLength(nuevaContrasena, "utf8") < 8 ||
+    Buffer.byteLength(nuevaContrasena, "utf8") > 72
+  ) {
+    return res.status(400).json({
+      error: "La nueva contraseña debe tener entre 8 y 72 bytes.",
+    });
+  }
+
+  try {
+    // Identificamos la cuenta mediante la sesión actual.
+    const [filas] = await pool.execute(
+      `SELECT u.id, u.password_hash
+       FROM sesiones_usuario s
+       INNER JOIN usuarios u ON u.id = s.usuario_id
+       WHERE s.token_hash = ?
+         AND s.expira_en > UTC_TIMESTAMP()
+       LIMIT 1`,
+      [hashToken(token)],
+    );
+
+    if (filas.length === 0) {
+      return res.status(401).json({
+        error: "Tu sesión ha caducado. Inicia sesión nuevamente.",
+      });
+    }
+
+    const usuario = filas[0];
+
+    // Las cuentas exclusivas de Google no tienen contraseña local.
+    if (!usuario.password_hash) {
+      return res.status(403).json({
+        error: "Tu cuenta utiliza Google. Gestiona tu contraseña desde Google.",
+      });
+    }
+
+    // Verificamos la contraseña actual mediante bcrypt.
+    const actualCorrecta = await bcrypt.compare(
+      contrasenaActual,
+      usuario.password_hash,
+    );
+
+    if (!actualCorrecta) {
+      return res.status(401).json({
+        error: "La contraseña actual es incorrecta.",
+      });
+    }
+
+    // Impedimos reutilizar la contraseña anterior.
+    const esLaMisma = await bcrypt.compare(
+      nuevaContrasena,
+      usuario.password_hash,
+    );
+
+    if (esLaMisma) {
+      return res.status(400).json({
+        error: "La nueva contraseña debe ser diferente de la actual.",
+      });
+    }
+
+    // Generamos un nuevo hash seguro.
+    const nuevoHash = await bcrypt.hash(nuevaContrasena, 12);
+
+    const conexion = await pool.getConnection();
+
+    try {
+      await conexion.beginTransaction();
+
+      // Actualizamos la contraseña.
+      const [actualizacion] = await conexion.execute(
+        `UPDATE usuarios
+         SET password_hash = ?
+         WHERE id = ? AND password_hash = ?`,
+        [nuevoHash, usuario.id, usuario.password_hash],
+      );
+
+      if (actualizacion.affectedRows !== 1) {
+        throw new Error("La contraseña ha cambiado durante la operación.");
+      }
+
+      // Cerramos las otras sesiones del mismo usuario.
+      // Mantenemos la sesión desde la que se realiza el cambio.
+      await conexion.execute(
+        `DELETE FROM sesiones_usuario
+         WHERE usuario_id = ?
+           AND token_hash <> ?`,
+        [usuario.id, hashToken(token)],
+      );
+
+      await conexion.commit();
+    } catch (error) {
+      await conexion.rollback();
+      throw error;
+    } finally {
+      conexion.release();
+    }
+
+    return res.json({
+      mensaje: "Contraseña actualizada correctamente.",
+    });
+  } catch (error) {
+    return errorControlado(res, error, "cambio de contraseña");
   }
 });
 
@@ -450,14 +586,14 @@ router.get("/me", async (req, res) => {
   try {
     const [filas] = await pool.execute(
       `SELECT
-         u.id, u.nombre, u.apellidos,
-         u.email, u.telefono, u.google_sub
-       FROM sesiones_usuario s
-       INNER JOIN usuarios u
-         ON u.id = s.usuario_id
-       WHERE s.token_hash = ?
-         AND s.expira_en > UTC_TIMESTAMP()
-       LIMIT 1`,
+     u.id, u.nombre, u.apellidos,
+     u.email, u.telefono, u.google_sub, u.rol
+   FROM sesiones_usuario s
+   INNER JOIN usuarios u
+     ON u.id = s.usuario_id
+   WHERE s.token_hash = ?
+     AND s.expira_en > UTC_TIMESTAMP()
+   LIMIT 1`,
       [hashToken(token)],
     );
 

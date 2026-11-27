@@ -1,8 +1,6 @@
-import { useState } from "react";
-import "./ProfileAddress.css";
-
-// Permite animar el cambio entre el listado y el formulario.
+import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import "./ProfileAddress.css";
 
 // Estructura vacía de una dirección.
 const direccionVacia = {
@@ -14,58 +12,195 @@ const direccionVacia = {
   provincia: "",
 };
 
-// Definimos los campos que tendrá nuestro formulario.
+// Campos que forman nuestro formulario.
 const camposDireccion = [
   {
     nombre: "alias",
     etiqueta: "Nombre de la dirección (Casa, Trabajo...)",
     tipo: "text",
+    maximo: 100,
   },
-  { nombre: "destinatario", etiqueta: "Nombre del destinatario", tipo: "text" },
-  { nombre: "calle", etiqueta: "Dirección y número", tipo: "text" },
-  { nombre: "codigoPostal", etiqueta: "Código postal", tipo: "text" },
-  { nombre: "ciudad", etiqueta: "Ciudad", tipo: "text" },
-  { nombre: "provincia", etiqueta: "Provincia", tipo: "text" },
+  {
+    nombre: "destinatario",
+    etiqueta: "Nombre del destinatario",
+    tipo: "text",
+    maximo: 150,
+  },
+  {
+    nombre: "calle",
+    etiqueta: "Dirección y número",
+    tipo: "text",
+    maximo: 255,
+  },
+  {
+    nombre: "codigoPostal",
+    etiqueta: "Código postal",
+    tipo: "text",
+    maximo: 5,
+  },
+  {
+    nombre: "ciudad",
+    etiqueta: "Ciudad",
+    tipo: "text",
+    maximo: 100,
+  },
+  {
+    nombre: "provincia",
+    etiqueta: "Provincia",
+    tipo: "text",
+    maximo: 100,
+  },
 ];
 
 function ProfileAddresses() {
-  // Dirección ficticia inicial para la demostración.
-  const [direcciones, setDirecciones] = useState([
-    {
-      id: 1,
-      alias: "Casa",
-      destinatario: "Usuario Demostración",
-      calle: "Calle Ejemplo, 12",
-      codigoPostal: "41001",
-      ciudad: "Sevilla",
-      provincia: "Sevilla",
-      predeterminada: true,
-    },
-  ]);
+  // Direcciones reales recuperadas desde MySQL.
+  const [direcciones, setDirecciones] = useState([]);
+
+  // Control de carga del listado.
+  const [cargando, setCargando] = useState(true);
+  const [errorCarga, setErrorCarga] = useState("");
 
   // Controlamos si aparece el formulario.
   const [formularioAbierto, setFormularioAbierto] = useState(false);
 
-  // null significa que estamos añadiendo una dirección nueva.
-  // Si contiene un ID, estamos modificando una existente.
+  // null indica que estamos añadiendo una dirección.
+  // Un ID indica que estamos modificando una existente.
   const [idEditando, setIdEditando] = useState(null);
 
   // Datos temporales del formulario.
   const [borrador, setBorrador] = useState({ ...direccionVacia });
 
-  // Mensajes informativos para el usuario.
-  const [mensaje, setMensaje] = useState("");
+  // Control de operaciones con el servidor.
+  const [ocupado, setOcupado] = useState(false);
 
-  // Abrimos el formulario vacío para añadir una dirección.
+  // Mensajes de confirmación y error.
+  const [mensaje, setMensaje] = useState("");
+  const [mensajeError, setMensajeError] = useState(false);
+
+  // ==================================================
+  // RECUPERAR LAS DIRECCIONES DE MYSQL
+  // ==================================================
+
+  const cargarDirecciones = useCallback(async (signal) => {
+    const respuesta = await fetch("/api/direcciones", {
+      credentials: "same-origin",
+      signal,
+    });
+
+    const datos = await respuesta.json().catch(() => null);
+
+    if (!respuesta.ok) {
+      throw new Error(
+        datos?.error || "No se pudieron recuperar las direcciones.",
+      );
+    }
+
+    if (!Array.isArray(datos)) {
+      throw new Error(
+        "El servidor ha devuelto un listado de direcciones no válido.",
+      );
+    }
+
+    if (!signal?.aborted) {
+      setDirecciones(datos);
+    }
+  }, []);
+
+  // Consultamos MySQL al abrir el apartado.
+  useEffect(() => {
+    const controlador = new AbortController();
+
+    // Cargamos las direcciones de forma asíncrona.
+    async function cargarAlEntrar() {
+      try {
+        const respuesta = await fetch("/api/direcciones", {
+          credentials: "same-origin",
+          signal: controlador.signal,
+        });
+
+        const datos = await respuesta.json().catch(() => null);
+
+        if (!respuesta.ok) {
+          throw new Error(
+            datos?.error || "No se pudieron recuperar las direcciones.",
+          );
+        }
+
+        if (!Array.isArray(datos)) {
+          throw new Error("El servidor ha devuelto un listado no válido.");
+        }
+
+        // Actualizamos el estado cuando termina la petición.
+        if (!controlador.signal.aborted) {
+          setDirecciones(datos);
+        }
+      } catch (error) {
+        if (!controlador.signal.aborted) {
+          console.error("Error al cargar direcciones:", error);
+          setErrorCarga(error.message);
+        }
+      } finally {
+        if (!controlador.signal.aborted) {
+          setCargando(false);
+        }
+      }
+    }
+
+    cargarAlEntrar();
+
+    // Cancelamos la petición al cerrar el componente.
+    return () => controlador.abort();
+  }, []);
+
+  // ==================================================
+  // FUNCIÓN COMPARTIDA PARA COMUNICARNOS CON EXPRESS
+  // ==================================================
+
+  async function solicitarAPI(ruta, metodo, datos) {
+    const opciones = {
+      method: metodo,
+      credentials: "same-origin",
+    };
+
+    if (datos !== undefined) {
+      opciones.headers = {
+        "Content-Type": "application/json",
+      };
+
+      opciones.body = JSON.stringify(datos);
+    }
+
+    const respuesta = await fetch(ruta, opciones);
+    const resultado = await respuesta.json().catch(() => null);
+
+    if (!respuesta.ok) {
+      throw new Error(resultado?.error || "No se pudo completar la operación.");
+    }
+
+    return resultado;
+  }
+
+  // ==================================================
+  // ABRIR FORMULARIO DE NUEVA DIRECCIÓN
+  // ==================================================
+
   function nuevaDireccion() {
+    if (ocupado) return;
+
     setIdEditando(null);
     setBorrador({ ...direccionVacia });
     setMensaje("");
+    setMensajeError(false);
     setFormularioAbierto(true);
   }
 
-  // Abrimos el formulario con los datos de la dirección seleccionada.
+  // ==================================================
+  // ABRIR FORMULARIO DE MODIFICACIÓN
+  // ==================================================
+
   function modificarDireccion(direccion) {
+    if (ocupado) return;
+
     const { alias, destinatario, calle, codigoPostal, ciudad, provincia } =
       direccion;
 
@@ -80,10 +215,11 @@ function ProfileAddresses() {
 
     setIdEditando(direccion.id);
     setMensaje("");
+    setMensajeError(false);
     setFormularioAbierto(true);
   }
 
-  // Actualizamos el campo que el usuario está modificando.
+  // Actualizamos el campo que está escribiendo el usuario.
   function manejarCambio(evento) {
     const { name, value } = evento.target;
 
@@ -93,262 +229,334 @@ function ProfileAddresses() {
     }));
   }
 
-  // Guardamos la dirección en el estado de React.
-  function guardarDireccion(evento) {
+  // ==================================================
+  // GUARDAR UNA DIRECCIÓN EN MYSQL
+  // ==================================================
+
+  async function guardarDireccion(evento) {
     evento.preventDefault();
 
-    // Eliminamos los espacios sobrantes.
+    if (ocupado) return;
+
+    setMensaje("");
+    setMensajeError(false);
+
+    // Eliminamos espacios innecesarios.
     const datosLimpios = Object.fromEntries(
       Object.entries(borrador).map(([clave, valor]) => [clave, valor.trim()]),
     );
 
-    // No permitimos campos compuestos únicamente por espacios.
+    // Validamos los campos obligatorios.
     if (Object.values(datosLimpios).some((valor) => valor === "")) {
       setMensaje("Debes completar todos los campos.");
+      setMensajeError(true);
       return;
     }
 
-    // Comprobamos que el código postal tenga cinco dígitos.
+    // Validamos el código postal español.
     if (!/^\d{5}$/.test(datosLimpios.codigoPostal)) {
       setMensaje("El código postal debe contener cinco dígitos.");
+      setMensajeError(true);
       return;
     }
 
-    if (idEditando !== null) {
-      // MODIFICAR: actualizamos solamente la dirección seleccionada.
-      setDirecciones((anteriores) =>
-        anteriores.map((direccion) =>
-          direccion.id === idEditando
-            ? { ...direccion, ...datosLimpios }
-            : direccion,
-        ),
+    setOcupado(true);
+
+    try {
+      if (idEditando !== null) {
+        // MODIFICAR una dirección ya existente.
+        await solicitarAPI(
+          `/api/direcciones/${idEditando}`,
+          "PUT",
+          datosLimpios,
+        );
+      } else {
+        // AÑADIR una dirección nueva.
+        await solicitarAPI("/api/direcciones", "POST", datosLimpios);
+      }
+
+      // Recuperamos el listado actualizado desde MySQL.
+      await cargarDirecciones();
+
+      // Regresamos al listado.
+      setFormularioAbierto(false);
+      setIdEditando(null);
+      setBorrador({ ...direccionVacia });
+
+      setMensaje(
+        idEditando !== null
+          ? "Dirección modificada correctamente."
+          : "Dirección guardada correctamente.",
       );
-    } else {
-      // AÑADIR: creamos una dirección nueva.
-      setDirecciones((anteriores) => {
-        // Generamos un identificador para esta demostración.
-        const nuevoId =
-          Math.max(0, ...anteriores.map((direccion) => direccion.id)) + 1;
+      setMensajeError(false);
+    } catch (error) {
+      console.error("Error al guardar dirección:", error);
 
-        return [
-          ...anteriores,
-          {
-            id: nuevoId,
-            ...datosLimpios,
-
-            // Si es la primera dirección, será la predeterminada.
-            predeterminada: anteriores.length === 0,
-          },
-        ];
-      });
+      setMensaje(error.message);
+      setMensajeError(true);
+    } finally {
+      setOcupado(false);
     }
-
-    // Volvemos al listado después de guardar.
-    setFormularioAbierto(false);
-    setIdEditando(null);
-    setMensaje(
-      "Cambios aplicados en la demostración, sin guardar en el servidor.",
-    );
   }
 
-  // Descartamos los cambios realizados en el formulario.
+  // Descartamos los cambios del formulario.
   function cancelarFormulario() {
+    if (ocupado) return;
+
     setFormularioAbierto(false);
     setIdEditando(null);
+    setBorrador({ ...direccionVacia });
     setMensaje("");
+    setMensajeError(false);
   }
 
-  // Marcamos una dirección como predeterminada.
-  function marcarPredeterminada(id) {
-    setDirecciones((anteriores) =>
-      anteriores.map((direccion) => ({
-        ...direccion,
-        predeterminada: direccion.id === id,
-      })),
-    );
+  // ==================================================
+  // ESTABLECER DIRECCIÓN PREDETERMINADA
+  // ==================================================
 
-    setMensaje("Dirección predeterminada actualizada en la demostración.");
+  async function marcarPredeterminada(id) {
+    if (ocupado) return;
+
+    setOcupado(true);
+    setMensaje("");
+    setMensajeError(false);
+
+    try {
+      await solicitarAPI(`/api/direcciones/${id}/predeterminada`, "PATCH");
+
+      // Actualizamos el listado con los datos del servidor.
+      await cargarDirecciones();
+
+      setMensaje("Dirección predeterminada actualizada.");
+    } catch (error) {
+      console.error("Error al cambiar dirección:", error);
+
+      setMensaje(error.message);
+      setMensajeError(true);
+    } finally {
+      setOcupado(false);
+    }
   }
 
-  // Eliminamos una dirección después de pedir confirmación.
-  function eliminarDireccion(id) {
+  // ==================================================
+  // ELIMINAR UNA DIRECCIÓN
+  // ==================================================
+
+  async function eliminarDireccion(id) {
+    if (ocupado) return;
+
+    // Pedimos confirmación antes de eliminar.
     const confirmar = window.confirm(
       "¿Seguro que quieres eliminar esta dirección?",
     );
 
     if (!confirmar) return;
 
-    setDirecciones((anteriores) => {
-      const restantes = anteriores.filter((direccion) => direccion.id !== id);
+    setOcupado(true);
+    setMensaje("");
+    setMensajeError(false);
 
-      // Si hemos eliminado la predeterminada,
-      // elegimos la primera dirección que quede.
-      if (
-        restantes.length > 0 &&
-        !restantes.some((direccion) => direccion.predeterminada)
-      ) {
-        return restantes.map((direccion, indice) => ({
-          ...direccion,
-          predeterminada: indice === 0,
-        }));
-      }
+    try {
+      await solicitarAPI(`/api/direcciones/${id}`, "DELETE");
 
-      return restantes;
-    });
+      // MySQL también gestiona la nueva predeterminada
+      // cuando eliminamos la dirección principal.
+      await cargarDirecciones();
 
-    setMensaje("Dirección eliminada de la demostración.");
+      setMensaje("Dirección eliminada correctamente.");
+    } catch (error) {
+      console.error("Error al eliminar dirección:", error);
+
+      setMensaje(error.message);
+      setMensajeError(true);
+    } finally {
+      setOcupado(false);
+    }
   }
+
+  // ==================================================
+  // INTERFAZ DEL COMPONENTE
+  // ==================================================
 
   return (
     <section className="perfil-direcciones">
       <h2>Mis direcciones</h2>
 
-      {/* Animamos el cambio entre el listado de direcciones
-    y el formulario para añadir o modificar una dirección. */}
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.div
-          key={formularioAbierto ? "formulario" : "listado"}
-          initial={{ opacity: 0, height: 0, y: -10 }}
-          animate={{ opacity: 1, height: "auto", y: 0 }}
-          exit={{ opacity: 0, height: 0, y: -10 }}
-          transition={{
-            duration: 0.6,
-            ease: "easeInOut",
-          }}
-          style={{ overflow: "hidden" }}
-        >
-          {/* MODO CONSULTA: mostramos el listado de direcciones */}
-          {!formularioAbierto ? (
-            <>
-              {direcciones.length === 0 ? (
-                <p className="perfil-direcciones-descripcion">
-                  Todavía no tienes direcciones guardadas.
-                </p>
-              ) : (
-                <div className="perfil-direcciones-lista">
-                  {/* Creamos una tarjeta por cada dirección */}
-                  {direcciones.map((direccion) => (
-                    <article
-                      key={direccion.id}
-                      className="perfil-direcciones-tarjeta"
-                    >
-                      <div className="perfil-direcciones-cabecera">
-                        <h3>{direccion.alias}</h3>
+      {/* Estado inicial de carga */}
+      {cargando && (
+        <p className="perfil-direcciones-descripcion" role="status">
+          Cargando tus direcciones...
+        </p>
+      )}
 
-                        {direccion.predeterminada && (
-                          <span className="perfil-direcciones-etiqueta">
-                            Predeterminada
-                          </span>
-                        )}
-                      </div>
+      {/* Error al recuperar las direcciones */}
+      {!cargando && errorCarga && (
+        <p className="perfil-direcciones-mensaje" role="alert">
+          {errorCarga}
+        </p>
+      )}
 
-                      <p>{direccion.destinatario}</p>
-                      <p>{direccion.calle}</p>
-                      <p>
-                        {direccion.codigoPostal} {direccion.ciudad},{" "}
-                        {direccion.provincia}
-                      </p>
+      {/* Solo mostramos el contenido si la carga ha terminado */}
+      {!cargando && !errorCarga && (
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={formularioAbierto ? "formulario" : "listado"}
+            initial={{ opacity: 0, height: 0, y: -10 }}
+            animate={{ opacity: 1, height: "auto", y: 0 }}
+            exit={{ opacity: 0, height: 0, y: -10 }}
+            transition={{
+              duration: 0.6,
+              ease: "easeInOut",
+            }}
+            style={{ overflow: "hidden" }}
+          >
+            {/* MODO CONSULTA: listado de direcciones */}
+            {!formularioAbierto ? (
+              <>
+                {direcciones.length === 0 ? (
+                  <p className="perfil-direcciones-descripcion">
+                    Todavía no tienes direcciones guardadas.
+                  </p>
+                ) : (
+                  <div className="perfil-direcciones-lista">
+                    {direcciones.map((direccion) => (
+                      <article
+                        key={direccion.id}
+                        className="perfil-direcciones-tarjeta"
+                      >
+                        {/* Cabecera */}
+                        <div className="perfil-direcciones-cabecera">
+                          <h3>{direccion.alias}</h3>
 
-                      {/* Acciones de cada dirección */}
-                      <div className="perfil-direcciones-acciones">
-                        <button
-                          type="button"
-                          className="perfil-direcciones-secundario"
-                          onClick={() => modificarDireccion(direccion)}
-                        >
-                          Modificar
-                        </button>
+                          {direccion.predeterminada && (
+                            <span className="perfil-direcciones-etiqueta">
+                              Predeterminada
+                            </span>
+                          )}
+                        </div>
 
-                        <button
-                          type="button"
-                          className="perfil-direcciones-secundario"
-                          onClick={() => marcarPredeterminada(direccion.id)}
-                          disabled={direccion.predeterminada}
-                        >
-                          Hacer predeterminada
-                        </button>
+                        {/* Datos de la dirección */}
+                        <p>{direccion.destinatario}</p>
+                        <p>{direccion.calle}</p>
 
-                        <button
-                          type="button"
-                          className="perfil-direcciones-eliminar"
-                          onClick={() => eliminarDireccion(direccion.id)}
-                        >
-                          Eliminar
-                        </button>
-                      </div>
-                    </article>
-                  ))}
-                </div>
-              )}
+                        <p>
+                          {direccion.codigoPostal} {direccion.ciudad},{" "}
+                          {direccion.provincia}
+                        </p>
 
-              {/* Botón para añadir una dirección nueva */}
-              <button
-                type="button"
-                className="perfil-direcciones-principal"
-                onClick={nuevaDireccion}
-              >
-                + Añadir dirección
-              </button>
-            </>
-          ) : (
-            /* MODO EDICIÓN: sustituimos el listado por el formulario */
-            <form
-              className="perfil-direcciones-formulario"
-              onSubmit={guardarDireccion}
-            >
-              <h3>
-                {idEditando === null
-                  ? "Añadir nueva dirección"
-                  : "Modificar dirección"}
-              </h3>
+                        {/* Acciones de cada dirección */}
+                        <div className="perfil-direcciones-acciones">
+                          <button
+                            type="button"
+                            className="perfil-direcciones-secundario"
+                            onClick={() => modificarDireccion(direccion)}
+                            disabled={ocupado}
+                          >
+                            Modificar
+                          </button>
 
-              {/* Generamos los campos del formulario */}
-              {camposDireccion.map((campo) => (
-                <div className="perfil-direcciones-campo" key={campo.nombre}>
-                  <label htmlFor={`direccion-${campo.nombre}`}>
-                    {campo.etiqueta}
-                  </label>
+                          <button
+                            type="button"
+                            className="perfil-direcciones-secundario"
+                            onClick={() => marcarPredeterminada(direccion.id)}
+                            disabled={direccion.predeterminada || ocupado}
+                          >
+                            Hacer predeterminada
+                          </button>
 
-                  <input
-                    id={`direccion-${campo.nombre}`}
-                    type={campo.tipo}
-                    name={campo.nombre}
-                    value={borrador[campo.nombre]}
-                    onChange={manejarCambio}
-                    required
-                    pattern={
-                      campo.nombre === "codigoPostal" ? "[0-9]{5}" : undefined
-                    }
-                    maxLength={campo.nombre === "codigoPostal" ? 5 : undefined}
-                    inputMode={
-                      campo.nombre === "codigoPostal" ? "numeric" : undefined
-                    }
-                  />
-                </div>
-              ))}
+                          <button
+                            type="button"
+                            className="perfil-direcciones-eliminar"
+                            onClick={() => eliminarDireccion(direccion.id)}
+                            disabled={ocupado}
+                          >
+                            Eliminar
+                          </button>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                )}
 
-              {/* Guardar o descartar los cambios */}
-              <div className="perfil-direcciones-acciones-formulario">
-                <button type="submit" className="perfil-direcciones-principal">
-                  Guardar dirección
-                </button>
-
+                {/* Añadir una nueva dirección */}
                 <button
                   type="button"
-                  className="perfil-direcciones-secundario"
-                  onClick={cancelarFormulario}
+                  className="perfil-direcciones-principal"
+                  onClick={nuevaDireccion}
+                  disabled={ocupado}
                 >
-                  Cancelar
+                  + Añadir dirección
                 </button>
-              </div>
-            </form>
-          )}
-          {/* Cerramos el contenedor animado */}
-        </motion.div>
-      </AnimatePresence>
-      {/* Mensaje de confirmación o validación */}
+              </>
+            ) : (
+              /* MODO EDICIÓN: formulario */
+              <form
+                className="perfil-direcciones-formulario"
+                onSubmit={guardarDireccion}
+              >
+                <h3>
+                  {idEditando === null
+                    ? "Añadir nueva dirección"
+                    : "Modificar dirección"}
+                </h3>
+
+                {/* Campos del formulario */}
+                {camposDireccion.map((campo) => (
+                  <div className="perfil-direcciones-campo" key={campo.nombre}>
+                    <label htmlFor={`direccion-${campo.nombre}`}>
+                      {campo.etiqueta}
+                    </label>
+
+                    <input
+                      id={`direccion-${campo.nombre}`}
+                      type={campo.tipo}
+                      name={campo.nombre}
+                      value={borrador[campo.nombre]}
+                      onChange={manejarCambio}
+                      maxLength={campo.maximo}
+                      required
+                      pattern={
+                        campo.nombre === "codigoPostal" ? "[0-9]{5}" : undefined
+                      }
+                      inputMode={
+                        campo.nombre === "codigoPostal" ? "numeric" : undefined
+                      }
+                      disabled={ocupado}
+                    />
+                  </div>
+                ))}
+
+                {/* Guardar o cancelar */}
+                <div className="perfil-direcciones-acciones-formulario">
+                  <button
+                    type="submit"
+                    className="perfil-direcciones-principal"
+                    disabled={ocupado}
+                  >
+                    {ocupado ? "Guardando..." : "Guardar dirección"}
+                  </button>
+
+                  <button
+                    type="button"
+                    className="perfil-direcciones-secundario"
+                    onClick={cancelarFormulario}
+                    disabled={ocupado}
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              </form>
+            )}
+          </motion.div>
+        </AnimatePresence>
+      )}
+
+      {/* Mensajes de confirmación o error */}
       {mensaje && (
-        <p className="perfil-direcciones-mensaje" role="status">
+        <p
+          className="perfil-direcciones-mensaje"
+          role={mensajeError ? "alert" : "status"}
+        >
           {mensaje}
         </p>
       )}

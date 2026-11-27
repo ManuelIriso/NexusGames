@@ -1,70 +1,123 @@
 import { useState } from "react";
 import { Eye, EyeOff, LockKeyhole } from "lucide-react";
-
-// Importamos los componentes para animar los cambios de contenido.
 import { AnimatePresence, motion } from "motion/react";
 
 import "./ProfileSecurity.css";
 
-function ProfileSecurity() {
-  // Controlamos si estamos consultando o modificando.
-  const [editando, setEditando] = useState(false);
+function ProfileSecurity({ usuario }) {
+  // Identificamos las cuentas creadas con Google.
+  const esCuentaGoogle = usuario?.proveedor === "google";
 
-  // Datos temporales del formulario.
-  // No guardaremos ninguna contraseña.
+  // Control del formulario.
+  const [editando, setEditando] = useState(false);
+  const [contrasenaActual, setContrasenaActual] = useState("");
   const [contrasena, setContrasena] = useState("");
   const [confirmacion, setConfirmacion] = useState("");
 
-  // Permite mostrar u ocultar los campos de contraseña.
+  // Mostrar u ocultar contraseñas.
   const [mostrarContrasenas, setMostrarContrasenas] = useState(false);
 
-  // Mensajes de validación y confirmación.
+  // Estado del envío y mensajes.
+  const [guardando, setGuardando] = useState(false);
   const [mensaje, setMensaje] = useState("");
   const [error, setError] = useState("");
 
-  // Limpiamos los campos cuando termina una operación.
+  // Limpiamos los campos sensibles.
   function limpiarFormulario() {
+    setContrasenaActual("");
     setContrasena("");
     setConfirmacion("");
     setMostrarContrasenas(false);
     setError("");
   }
 
-  // Activamos el modo de edición.
+  // Abrimos el formulario de cambio de contraseña.
   function activarEdicion() {
+    if (esCuentaGoogle) return;
+
     limpiarFormulario();
     setMensaje("");
     setEditando(true);
   }
 
-  // Validamos la información sin enviarla al servidor.
-  function guardarCambios(evento) {
+  // Guardamos la nueva contraseña en MySQL.
+  async function guardarCambios(evento) {
     evento.preventDefault();
 
-    // Comprobamos la longitud mínima.
+    if (guardando || esCuentaGoogle) return;
+
+    setError("");
+    setMensaje("");
+
+    // Exigimos la contraseña actual.
+    if (!contrasenaActual) {
+      setError("Introduce tu contraseña actual.");
+      return;
+    }
+
+    // Validamos la nueva contraseña.
     if (contrasena.length < 8) {
       setError("La contraseña debe tener al menos 8 caracteres.");
       return;
     }
 
-    // Ambas contraseñas deben coincidir.
+    if (new TextEncoder().encode(contrasena).length > 72) {
+      setError("La contraseña es demasiado larga.");
+      return;
+    }
+
     if (contrasena !== confirmacion) {
       setError("Las contraseñas no coinciden.");
       return;
     }
 
-    // En esta fase no existe una cuenta real.
-    // Únicamente confirmamos que el formulario es válido.
-    limpiarFormulario();
-    setEditando(false);
+    if (contrasenaActual === contrasena) {
+      setError("La nueva contraseña debe ser diferente de la actual.");
+      return;
+    }
 
-    setMensaje(
-      "Los datos son válidos. No se ha cambiado ninguna contraseña porque estamos en modo demostración.",
-    );
+    setGuardando(true);
+
+    try {
+      // Enviamos la petición al backend.
+      const respuesta = await fetch("/api/auth/password", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "same-origin",
+        body: JSON.stringify({
+          contrasenaActual,
+          nuevaContrasena: contrasena,
+        }),
+      });
+
+      const resultado = await respuesta.json().catch(() => null);
+
+      if (!respuesta.ok) {
+        throw new Error(
+          resultado?.error || "No se pudo cambiar la contraseña.",
+        );
+      }
+
+      // La contraseña se ha actualizado en MySQL.
+      limpiarFormulario();
+      setEditando(false);
+
+      setMensaje("Contraseña actualizada correctamente.");
+    } catch (error) {
+      console.error("Error al cambiar contraseña:", error);
+
+      setError(error.message || "No se pudo conectar con el servidor.");
+    } finally {
+      setGuardando(false);
+    }
   }
 
-  // Cancelamos la edición y descartamos lo escrito.
+  // Cancelamos sin modificar la contraseña.
   function cancelarEdicion() {
+    if (guardando) return;
+
     limpiarFormulario();
     setMensaje("");
     setEditando(false);
@@ -74,8 +127,7 @@ function ProfileSecurity() {
     <section className="perfil-seguridad">
       <h2>Seguridad de la cuenta</h2>
 
-      {/* Animamos el cambio entre la información de seguridad
-    y el formulario de modificación de contraseña. */}
+      {/* Conservamos las animaciones existentes */}
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
           key={editando ? "edicion" : "consulta"}
@@ -88,38 +140,61 @@ function ProfileSecurity() {
           }}
           style={{ overflow: "hidden" }}
         >
-          {/* MODO CONSULTA */}
           {!editando ? (
             <>
+              {/* Información de seguridad */}
               <div className="perfil-seguridad-informacion">
                 <LockKeyhole size={26} aria-hidden="true" />
 
                 <div>
-                  <h3>Contraseña</h3>
+                  <h3>{esCuentaGoogle ? "Cuenta de Google" : "Contraseña"}</h3>
+
                   <p>
-                    La gestión de contraseñas estará disponible cuando
-                    implementemos la autenticación real.
+                    {esCuentaGoogle
+                      ? "Has iniciado sesión mediante Google. La contraseña de esta cuenta se gestiona desde Google y no desde Nexus Games."
+                      : "Puedes modificar tu contraseña para mantener protegida tu cuenta de Nexus Games."}
                   </p>
                 </div>
               </div>
 
-              {/* Activamos el formulario de modificación */}
-              <button
-                type="button"
-                className="perfil-seguridad-principal"
-                onClick={activarEdicion}
-              >
-                Cambiar contraseña
-              </button>
+              {/* Solo los usuarios con contraseña local pueden cambiarla */}
+              {!esCuentaGoogle && (
+                <button
+                  type="button"
+                  className="perfil-seguridad-principal"
+                  onClick={activarEdicion}
+                >
+                  Cambiar contraseña
+                </button>
+              )}
             </>
           ) : (
-            /* MODO EDICIÓN */
-            <form onSubmit={guardarCambios} autoComplete="off">
+            /* Formulario de cambio de contraseña */
+            <form onSubmit={guardarCambios} autoComplete="on">
               <h3>Cambiar contraseña</h3>
 
               <p className="perfil-seguridad-aviso">
-                Formulario de demostración. No introduzcas contraseñas reales.
+                Introduce tu contraseña actual y elige una nueva de al menos 8
+                caracteres.
               </p>
+
+              {/* Contraseña actual */}
+              <div className="perfil-seguridad-campo">
+                <label htmlFor="seguridad-actual">Contraseña actual</label>
+
+                <input
+                  type={mostrarContrasenas ? "text" : "password"}
+                  id="seguridad-actual"
+                  value={contrasenaActual}
+                  onChange={(evento) => {
+                    setContrasenaActual(evento.target.value);
+                    setError("");
+                  }}
+                  autoComplete="current-password"
+                  required
+                  disabled={guardando}
+                />
+              </div>
 
               {/* Nueva contraseña */}
               <div className="perfil-seguridad-campo">
@@ -133,13 +208,14 @@ function ProfileSecurity() {
                     setContrasena(evento.target.value);
                     setError("");
                   }}
-                  minLength={8}
                   autoComplete="new-password"
+                  minLength={8}
                   required
+                  disabled={guardando}
                 />
               </div>
 
-              {/* Confirmación de la nueva contraseña */}
+              {/* Confirmación de contraseña */}
               <div className="perfil-seguridad-campo">
                 <label htmlFor="seguridad-confirmacion">
                   Confirmar contraseña
@@ -154,15 +230,19 @@ function ProfileSecurity() {
                     setError("");
                   }}
                   autoComplete="new-password"
+                  minLength={8}
                   required
+                  disabled={guardando}
                 />
               </div>
 
-              {/* Botón para mostrar u ocultar las contraseñas */}
+              {/* Mostrar u ocultar las contraseñas */}
               <button
                 type="button"
                 className="perfil-seguridad-mostrar"
                 onClick={() => setMostrarContrasenas((anterior) => !anterior)}
+                aria-pressed={mostrarContrasenas}
+                disabled={guardando}
               >
                 {mostrarContrasenas ? (
                   <EyeOff size={20} aria-hidden="true" />
@@ -175,7 +255,7 @@ function ProfileSecurity() {
                   : "Mostrar contraseñas"}
               </button>
 
-              {/* Mensaje cuando las validaciones no se cumplen */}
+              {/* Mensajes de error */}
               {error && (
                 <p className="perfil-seguridad-error" role="alert">
                   {error}
@@ -184,25 +264,29 @@ function ProfileSecurity() {
 
               {/* Acciones del formulario */}
               <div className="perfil-seguridad-acciones">
-                <button type="submit" className="perfil-seguridad-principal">
-                  Guardar cambios
+                <button
+                  type="submit"
+                  className="perfil-seguridad-principal"
+                  disabled={guardando}
+                >
+                  {guardando ? "Guardando..." : "Guardar cambios"}
                 </button>
 
                 <button
                   type="button"
                   className="perfil-seguridad-secundario"
                   onClick={cancelarEdicion}
+                  disabled={guardando}
                 >
                   Cancelar
                 </button>
               </div>
             </form>
           )}
-          {/* Cerramos el contenedor de la animación */}
         </motion.div>
       </AnimatePresence>
 
-      {/* Confirmación al regresar al modo consulta */}
+      {/* Confirmación del cambio */}
       {mensaje && (
         <p className="perfil-seguridad-mensaje" role="status">
           {mensaje}

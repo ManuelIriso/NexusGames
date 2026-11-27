@@ -3,9 +3,15 @@ import pool from "../config/db.js";
 import { createHash, randomBytes } from "node:crypto";
 
 const router = Router();
-const NOMBRE_COOKIE = "nexus_sesion_invitado";
 
-// Identificación privada del navegador.
+// Cookies utilizadas por Nexus Games.
+const NOMBRE_COOKIE = "nexus_sesion_invitado";
+const COOKIE_AUTENTICACION = "nexus_auth";
+
+// ======================================================
+// IDENTIFICACIÓN DEL CLIENTE INVITADO
+// ======================================================
+
 function obtenerTokenSesion(req) {
   const token = req.cookies?.[NOMBRE_COOKIE];
 
@@ -14,12 +20,41 @@ function obtenerTokenSesion(req) {
     : null;
 }
 
-// Guardamos solamente el hash del token.
+// Almacenamos únicamente hashes de los tokens.
 function calcularHash(token) {
   return createHash("sha256").update(token).digest("hex");
 }
 
-// Gastos de envío definidos por el servidor.
+// ======================================================
+// IDENTIFICACIÓN DEL USUARIO REGISTRADO
+// ======================================================
+
+async function obtenerUsuarioAutenticado(req) {
+  const token = req.cookies?.[COOKIE_AUTENTICACION];
+
+  // Si no hay sesión de usuario, puede comprar como invitado.
+  if (typeof token !== "string" || !/^[a-f0-9]{64}$/.test(token)) {
+    return null;
+  }
+
+  const [sesiones] = await pool.execute(
+    `SELECT usuario_id
+     FROM sesiones_usuario
+     WHERE token_hash = ?
+       AND expira_en > UTC_TIMESTAMP()
+     LIMIT 1`,
+    [calcularHash(token)],
+  );
+
+  // Nunca confiamos en un ID enviado desde React.
+  return sesiones[0]?.usuario_id ?? null;
+}
+
+// ======================================================
+// CONFIGURACIÓN DE PEDIDOS
+// ======================================================
+
+// Gastos de envío definidos en el servidor.
 const gastosEnvio = {
   estandar: 4.95,
   express: 8.95,
@@ -35,7 +70,10 @@ function errorPedido(mensaje, estado = 400) {
   return error;
 }
 
-// Validamos los datos recibidos desde React.
+// ======================================================
+// VALIDACIÓN DEL PEDIDO
+// ======================================================
+
 function validarPedido(body) {
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     throw errorPedido("Debes enviar los datos del pedido.");
@@ -137,23 +175,39 @@ function validarPedido(body) {
     cantidades.set(id, acumulada);
   }
 
-  // Ordenamos para bloquear las filas en el mismo orden.
+  // Mantenemos un orden constante al bloquear productos.
   const lineas = [...cantidades.entries()].sort((a, b) => a[0] - b[0]);
 
-  return { datos, lineas, tipoEnvio, metodoPago };
+  return {
+    datos,
+    lineas,
+    tipoEnvio,
+    metodoPago,
+  };
 }
 
+// ======================================================
 // GET /api/pedidos/mios
-// Recupera los pedidos asociados al navegador.
+// Historial del usuario registrado o del invitado.
+// ======================================================
+
 router.get("/mios", async (req, res) => {
-  const token = obtenerTokenSesion(req);
-
-  // Sin identificación no mostramos pedidos.
-  if (!token) {
-    return res.json([]);
-  }
-
   try {
+    const usuarioId = await obtenerUsuarioAutenticado(req);
+    const tokenInvitado = obtenerTokenSesion(req);
+
+    // Si hay usuario autenticado, consultamos sus pedidos.
+    // Si no, conservamos el historial del navegador invitado.
+    if (usuarioId === null && !tokenInvitado) {
+      return res.json([]);
+    }
+
+    const condicion =
+      usuarioId !== null ? "p.usuario_id = ?" : "p.sesion_invitado_hash = ?";
+
+    const valorBusqueda =
+      usuarioId !== null ? usuarioId : calcularHash(tokenInvitado);
+
     const [filas] = await pool.execute(
       `SELECT
          p.id,
@@ -168,12 +222,12 @@ router.get("/mios", async (req, res) => {
          ON lp.pedido_id = p.id
        INNER JOIN productos pr
          ON pr.id = lp.producto_id
-       WHERE p.sesion_invitado_hash = ?
+       WHERE ${condicion}
        ORDER BY p.fecha DESC, p.id DESC, lp.id`,
-      [calcularHash(token)],
+      [valorBusqueda],
     );
 
-    // Agrupamos los productos de cada pedido.
+    // Agrupamos las líneas correspondientes a cada pedido.
     const pedidos = new Map();
 
     const nombresEstado = {
@@ -203,29 +257,39 @@ router.get("/mios", async (req, res) => {
       });
     }
 
-    res.json([...pedidos.values()]);
+    return res.json([...pedidos.values()]);
   } catch (error) {
-    console.error("Error al consultar pedidos:", error.message);
+    console.error("Error al consultar pedidos:", error);
 
-    res.status(500).json({
+    return res.status(500).json({
       error: "No se pudieron recuperar los pedidos.",
     });
   }
 });
 
+// ======================================================
 // POST /api/pedidos
 // Registramos una compra simulada.
+// ======================================================
+
 router.post("/", async (req, res) => {
   let conexion;
 
   try {
     const { datos, lineas, tipoEnvio, metodoPago } = validarPedido(req.body);
 
-    // Recuperamos o creamos la sesión del navegador.
-    const tokenSesion =
-      obtenerTokenSesion(req) || randomBytes(32).toString("hex");
+    // NUEVO:
+    // Comprobamos si la compra pertenece a un usuario.
+    const usuarioId = await obtenerUsuarioAutenticado(req);
 
-    const hashSesion = calcularHash(tokenSesion);
+    // Las compras invitadas siguen utilizando su cookie.
+    // Las compras de usuarios registrados utilizan usuario_id.
+    const tokenSesion =
+      usuarioId === null
+        ? obtenerTokenSesion(req) || randomBytes(32).toString("hex")
+        : null;
+
+    const hashSesion = tokenSesion ? calcularHash(tokenSesion) : null;
 
     conexion = await pool.getConnection();
 
@@ -236,7 +300,7 @@ router.post("/", async (req, res) => {
     const productosPedido = [];
 
     for (const [id, cantidad] of lineas) {
-      // Consultamos el producto y bloqueamos su fila.
+      // Bloqueamos cada producto mientras se procesa.
       const [filas] = await conexion.execute(
         `SELECT id, nombre, precio, stock, activo
          FROM productos
@@ -255,7 +319,7 @@ router.post("/", async (req, res) => {
         throw errorPedido(`Stock insuficiente para ${producto.nombre}.`, 409);
       }
 
-      // Utilizamos siempre el precio almacenado en MySQL.
+      // Siempre utilizamos el precio almacenado en MySQL.
       const precioCentimos = Math.round(Number(producto.precio) * 100);
 
       subtotalCentimos += precioCentimos * cantidad;
@@ -267,9 +331,11 @@ router.post("/", async (req, res) => {
         precioUnitario: euros(precioCentimos),
       });
 
-      // Actualizamos el stock disponible.
+      // Actualizamos el stock.
       await conexion.execute(
-        "UPDATE productos SET stock = stock - ? WHERE id = ?",
+        `UPDATE productos
+         SET stock = stock - ?
+         WHERE id = ?`,
         [cantidad, id],
       );
     }
@@ -278,16 +344,27 @@ router.post("/", async (req, res) => {
 
     const totalCentimos = subtotalCentimos + envioCentimos;
 
-    // CORRECCIÓN:
-    // 14 columnas, 14 interrogaciones y 14 valores.
-    // Incluimos sesion_invitado_hash en el INSERT.
+    // NUEVO:
+    // Guardamos usuario_id para usuarios registrados.
+    // Conservamos sesion_invitado_hash para invitados.
     const [resultado] = await conexion.execute(
       `INSERT INTO pedidos (
-         nombre, apellidos, email, telefono,
-         direccion, codigo_postal, ciudad, provincia,
-         tipo_envio, gastos_envio, metodo_pago,
-         subtotal, total, sesion_invitado_hash
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         nombre,
+         apellidos,
+         email,
+         telefono,
+         direccion,
+         codigo_postal,
+         ciudad,
+         provincia,
+         tipo_envio,
+         gastos_envio,
+         metodo_pago,
+         subtotal,
+         total,
+         usuario_id,
+         sesion_invitado_hash
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         datos.nombre,
         datos.apellidos,
@@ -302,6 +379,7 @@ router.post("/", async (req, res) => {
         metodoPago,
         euros(subtotalCentimos),
         euros(totalCentimos),
+        usuarioId,
         hashSesion,
       ],
     );
@@ -311,27 +389,32 @@ router.post("/", async (req, res) => {
     // Guardamos los productos del pedido.
     for (const producto of productosPedido) {
       await conexion.execute(
-        `INSERT INTO lineas_pedido
-           (pedido_id, producto_id, cantidad, precio_unitario)
-         VALUES (?, ?, ?, ?)`,
+        `INSERT INTO lineas_pedido (
+           pedido_id,
+           producto_id,
+           cantidad,
+           precio_unitario
+         ) VALUES (?, ?, ?, ?)`,
         [pedidoId, producto.id, producto.cantidad, producto.precioUnitario],
       );
     }
 
-    // Confirmamos la transacción.
+    // Confirmamos la transacción completa.
     await conexion.commit();
 
-    // Enviamos la cookie privada al navegador.
-    res.cookie(NOMBRE_COOKIE, tokenSesion, {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
-      path: "/api",
-      maxAge: 30 * 24 * 60 * 60 * 1000,
-    });
+    // Solo los invitados necesitan la cookie de compras.
+    // No alteramos su funcionamiento anterior.
+    if (tokenSesion) {
+      res.cookie(NOMBRE_COOKIE, tokenSesion, {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        path: "/api",
+        maxAge: 30 * 24 * 60 * 60 * 1000,
+      });
+    }
 
-    // Respondemos con el pedido registrado.
-    res.status(201).json({
+    return res.status(201).json({
       mensaje: "Pedido de demostración registrado correctamente.",
       aviso: "No se ha realizado ningún cobro real.",
       pedido: {
@@ -344,7 +427,7 @@ router.post("/", async (req, res) => {
       },
     });
   } catch (error) {
-    // Si algo falla, deshacemos los cambios.
+    // Si algo falla, deshacemos la transacción.
     if (conexion) {
       try {
         await conexion.rollback();
@@ -357,13 +440,12 @@ router.post("/", async (req, res) => {
       console.error("Error al registrar pedido:", error);
     }
 
-    res.status(error.estado || 500).json({
+    return res.status(error.estado || 500).json({
       error: error.estado
         ? error.message
         : "No se ha podido registrar el pedido.",
     });
   } finally {
-    // Devolvemos la conexión al pool.
     if (conexion) conexion.release();
   }
 });

@@ -246,7 +246,9 @@ function ProfilePage({ pedidosRecientes = [] }) {
             )}
 
             {/* Seguridad */}
-            {apartadoAbierto === "seguridad" && <ProfileSecurity />}
+            {apartadoAbierto === "seguridad" && (
+              <ProfileSecurity usuario={usuario} />
+            )}
           </motion.div>
         )}
       </AnimatePresence>

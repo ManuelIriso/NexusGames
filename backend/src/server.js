@@ -6,6 +6,8 @@ import cookieParser from "cookie-parser";
 import productosRoutes from "./routes/productosRoutes.js";
 import pedidosRoutes from "./routes/pedidosRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
+import direccionesRoutes from "./routes/direccionesRoutes.js";
+import recuperacionRoutes from "./routes/recuperacionRoutes.js";
 
 // Creamos la aplicación Express.
 const app = express();
@@ -34,6 +36,11 @@ app.use("/api/pedidos", pedidosRoutes);
 
 // API de autenticación de usuarios.
 app.use("/api/auth", authRoutes);
+
+// API de direcciones del usuario autenticado.
+app.use("/api/direcciones", direccionesRoutes);
+
+app.use("/api/auth", recuperacionRoutes);
 
 // Ponemos en funcionamiento el servidor.
 app.listen(PORT, () => {

@@ -29,6 +29,11 @@ import ProfilePage from "./pages/ProfilePage/ProfilePage";
 
 import ProtectedRoute from "./components/ProtectedRoute/ProtectedRoute";
 
+import {
+  RecuperarContrasenaPage,
+  RestablecerContrasenaPage,
+} from "./pages/PasswordRecoveryPages/PasswordRecoveryPages.jsx";
+
 function App() {
   const navigate = useNavigate();
   // Obtenemos la ruta actual de la aplicación.
@@ -317,6 +322,15 @@ function App() {
                       agregarAlCarrito={agregarAlCarrito}
                     />
                   }
+                />
+                <Route
+                  path="/recuperar-contrasena"
+                  element={<RecuperarContrasenaPage />}
+                />
+
+                <Route
+                  path="/restablecer-contrasena"
+                  element={<RestablecerContrasenaPage />}
                 />
 
                 {/* Ruta de acceso al área de usuario */}

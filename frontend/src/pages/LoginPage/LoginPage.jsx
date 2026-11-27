@@ -283,6 +283,19 @@ function LoginPage() {
             </p>
           )}
 
+          <a
+            href="/recuperar-contrasena"
+            style={{
+              display: "block",
+              marginTop: "8px",
+              textAlign: "right",
+              color: "#d9b66f",
+              textDecoration: "underline",
+            }}
+          >
+            ¿Has olvidado tu contraseña?
+          </a>
+
           <button type="submit" className="login-boton" disabled={enviando}>
             {enviando ? "Iniciando sesión..." : "Iniciar sesión"}
           </button>
