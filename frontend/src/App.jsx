@@ -29,10 +29,15 @@ import ProfilePage from "./pages/ProfilePage/ProfilePage";
 
 import ProtectedRoute from "./components/ProtectedRoute/ProtectedRoute";
 
+import AdminRoute from "./components/AdminRoute/AdminRoute";
+import AdminPage from "./pages/AdminPage/AdminPage";
+
 import {
   RecuperarContrasenaPage,
   RestablecerContrasenaPage,
 } from "./pages/PasswordRecoveryPages/PasswordRecoveryPages.jsx";
+
+import { agruparProductos } from "./utils/carritoUtils";
 
 function App() {
   const navigate = useNavigate();
@@ -84,7 +89,7 @@ function App() {
     cargarProductos();
 
     return () => controlador.abort();
-  }, []);
+  }, [location.pathname]);
 
   // Mensaje para mostrar durante la carga o si falla la API.
   const avisoProductos = cargandoProductos
@@ -138,24 +143,55 @@ function App() {
 
   // Función para añadir productos al carrito
   function agregarAlCarrito(producto) {
-    setCarrito((carritoAnterior) => [...carritoAnterior, producto]);
-  }
+    setCarrito((carritoAnterior) => {
+      // Comprobamos el stock actual del catálogo.
+      const productoActual = productos.find(
+        (item) => Number(item.id) === Number(producto.id),
+      );
 
-  function eliminarDelCarrito(id) {
-    setCarrito((carritoAnterior) =>
-      carritoAnterior.filter((producto) => producto.id !== id),
-    );
+      if (!productoActual) {
+        return carritoAnterior;
+      }
+
+      const unidadesEnCarrito = carritoAnterior.filter(
+        (item) => Number(item.id) === Number(producto.id),
+      ).length;
+
+      // No permitimos superar las existencias.
+      if (unidadesEnCarrito >= Number(productoActual.stock)) {
+        return carritoAnterior;
+      }
+
+      return [...carritoAnterior, productoActual];
+    });
   }
 
   function sumarUnidad(id) {
     setCarrito((carritoAnterior) => {
-      const producto = carritoAnterior.find((item) => item.id === id);
+      const producto = carritoAnterior.find(
+        (item) => Number(item.id) === Number(id),
+      );
 
       if (!producto) {
         return carritoAnterior;
       }
 
-      return [...carritoAnterior, producto];
+      const productoActual = productos.find(
+        (item) => Number(item.id) === Number(id),
+      );
+
+      const stockActual = Number(productoActual?.stock ?? 0);
+
+      const unidadesEnCarrito = carritoAnterior.filter(
+        (item) => Number(item.id) === Number(id),
+      ).length;
+
+      // No añadimos otra unidad si alcanzamos el límite.
+      if (unidadesEnCarrito >= stockActual) {
+        return carritoAnterior;
+      }
+
+      return [...carritoAnterior, productoActual];
     });
   }
 
@@ -173,6 +209,13 @@ function App() {
     });
   }
 
+  // Elimina todas las unidades de un producto del carrito.
+  function eliminarDelCarrito(id) {
+    setCarrito((carritoAnterior) =>
+      carritoAnterior.filter((producto) => Number(producto.id) !== Number(id)),
+    );
+  }
+
   // Vacía completamente el carrito después de confirmar un pedido.
   function vaciarCarrito() {
     setCarrito([]);
@@ -182,8 +225,26 @@ function App() {
     setCarritoAbierto(false);
     navigate("/carrito");
   }
+
   function irAPagar() {
-    if (carrito.length === 0) {
+    if (carrito.length === 0 || cargandoProductos || errorProductos) {
+      return;
+    }
+
+    const carritoAgrupado = agruparProductos(carrito);
+
+    const stockCorrecto = carritoAgrupado.every((item) => {
+      const productoActual = productos.find(
+        (p) => Number(p.id) === Number(item.id),
+      );
+
+      return (
+        productoActual && Number(item.cantidad) <= Number(productoActual.stock)
+      );
+    });
+
+    // Evitamos continuar si algún artículo no tiene stock.
+    if (!stockCorrecto) {
       return;
     }
 
@@ -243,6 +304,9 @@ function App() {
         onRestar={restarUnidad}
         onVerCarrito={verCarrito}
         onPagar={irAPagar}
+        productos={productos}
+        cargandoProductos={cargandoProductos}
+        errorProductos={errorProductos}
       />
 
       <main id="inicio">
@@ -350,6 +414,16 @@ function App() {
                   }
                 />
 
+                {/* Acceso al panel de administración */}
+                <Route
+                  path="/admin"
+                  element={
+                    <AdminRoute>
+                      <AdminPage />
+                    </AdminRoute>
+                  }
+                />
+
                 <Route
                   path="/carrito"
                   element={
@@ -358,6 +432,9 @@ function App() {
                       onSumar={sumarUnidad}
                       onRestar={restarUnidad}
                       onEliminar={eliminarDelCarrito}
+                      productos={productos}
+                      cargandoProductos={cargandoProductos}
+                      errorProductos={errorProductos}
                     />
                   }
                 />

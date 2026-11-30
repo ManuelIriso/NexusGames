@@ -1,4 +1,5 @@
 import { Link, useParams } from "react-router";
+import { CircleCheck, CircleX } from "lucide-react";
 import "./ProductDetailPage.css";
 
 // Recibimos los productos cargados por App desde MySQL.
@@ -43,6 +44,9 @@ function ProductDetailPage({
     );
   }
 
+  // NUEVO: comprobamos si tiene existencias.
+  const disponible = Number(producto.stock) > 0;
+
   // Formateamos su precio en euros.
   const precioFormateado = Number(producto.precio).toLocaleString("es-ES", {
     style: "currency",
@@ -71,13 +75,31 @@ function ProductDetailPage({
               "Próximamente añadiremos más información sobre este producto."}
           </p>
 
-          {/* Conservamos la funcionalidad del carrito */}
+          {/* NUEVO: disponibilidad del producto */}
+          <div
+            className={`producto-disponibilidad ${
+              disponible
+                ? "producto-disponibilidad--disponible"
+                : "producto-disponibilidad--agotado"
+            }`}
+          >
+            {disponible ? (
+              <CircleCheck size={18} aria-hidden="true" />
+            ) : (
+              <CircleX size={18} aria-hidden="true" />
+            )}
+
+            <span>{disponible ? "Disponible" : "Agotado"}</span>
+          </div>
+
+          {/* Carrito: deshabilitado si no hay existencias */}
           <button
             type="button"
             className="boton-agregar"
             onClick={() => agregarAlCarrito(producto)}
+            disabled={!disponible}
           >
-            Añadir al carrito
+            {disponible ? "Añadir al carrito" : "No disponible"}
           </button>
 
           {/* Regresar al catálogo correspondiente */}

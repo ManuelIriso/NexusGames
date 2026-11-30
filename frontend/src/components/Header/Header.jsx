@@ -1,9 +1,65 @@
-import { UserRound, ShoppingCart } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Link, useLocation } from "react-router";
+import { UserRound, ShoppingCart, ShieldCheck } from "lucide-react";
+
 import "./Header.css";
-// Link permite navegar entre páginas sin recargar toda la aplicación.
-import { Link } from "react-router";
 
 function Header({ cantidadCarrito, carritoAbierto, onToggleCarrito }) {
+  const location = useLocation();
+
+  // Guardamos la sesión comprobada por el backend.
+  const [sesion, setSesion] = useState({
+    ruta: null,
+    usuario: null,
+  });
+
+  // Consultamos la sesión al cargar la web
+  // y cuando cambiamos de página.
+  useEffect(() => {
+    const controlador = new AbortController();
+
+    async function comprobarSesion() {
+      try {
+        const respuesta = await fetch("/api/auth/me", {
+          credentials: "same-origin",
+          cache: "no-store",
+          signal: controlador.signal,
+        });
+
+        if (!respuesta.ok) {
+          throw new Error("No se pudo consultar la sesión.");
+        }
+
+        const datos = await respuesta.json();
+
+        if (!controlador.signal.aborted) {
+          setSesion({
+            ruta: location.pathname,
+            usuario: datos?.usuario || null,
+          });
+        }
+      } catch (error) {
+        if (!controlador.signal.aborted) {
+          console.error("Error en sesión de cabecera:", error);
+
+          setSesion({
+            ruta: location.pathname,
+            usuario: null,
+          });
+        }
+      }
+    }
+
+    comprobarSesion();
+
+    return () => controlador.abort();
+  }, [location.pathname]);
+
+  // Evitamos utilizar datos antiguos al cambiar de ruta.
+  const usuario = sesion.ruta === location.pathname ? sesion.usuario : null;
+
+  const esAdministrador = usuario?.rol === "admin";
+
   return (
     <header>
       <h1>
@@ -15,21 +71,23 @@ function Header({ cantidadCarrito, carritoAbierto, onToggleCarrito }) {
       </h1>
 
       <nav>
-        {/* Navegación principal de la tienda */}
         <Link to="/">Inicio</Link>
-
         <Link to="/juegos-de-mesa">Juegos de mesa</Link>
-
         <Link to="/merchandising">Merchandising</Link>
       </nav>
 
       <div className="acciones">
-        {/* Enlace al formulario de inicio de sesión.
-    Utilizamos Link porque navegamos a otra página. */}
-        <Link to="/login" className="icono-boton" aria-label="Iniciar sesión">
+        {/* Perfil si hay sesión; login si no la hay */}
+        <Link
+          to={usuario ? "/perfil" : "/login"}
+          className="icono-boton"
+          aria-label={usuario ? "Mi cuenta" : "Iniciar sesión"}
+          title={usuario ? "Mi cuenta" : "Iniciar sesión"}
+        >
           <UserRound size={26} />
         </Link>
 
+        {/* Carrito: conservamos su funcionamiento */}
         <button
           type="button"
           className="icono-boton"
@@ -44,6 +102,18 @@ function Header({ cantidadCarrito, carritoAbierto, onToggleCarrito }) {
             <span className="contador-carrito">{cantidadCarrito}</span>
           )}
         </button>
+
+        {/* Solo visible para administradores */}
+        {esAdministrador && (
+          <Link
+            to="/admin"
+            className="icono-boton"
+            aria-label="Panel de administración"
+            title="Administración"
+          >
+            <ShieldCheck size={26} />
+          </Link>
+        )}
       </div>
     </header>
   );

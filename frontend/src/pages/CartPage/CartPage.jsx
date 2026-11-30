@@ -1,25 +1,47 @@
 import { Link } from "react-router";
 import { Plus, Minus, Trash2 } from "lucide-react";
+
 import "./CartPage.css";
 import { agruparProductos } from "../../utils/carritoUtils";
 
-function CartPage({ carrito, onSumar, onRestar, onEliminar }) {
-  // Agrupar productos iguales por su identificador
+function CartPage({
+  carrito,
+  productos = [],
+  cargandoProductos = false,
+  errorProductos = "",
+  onSumar,
+  onRestar,
+  onEliminar,
+}) {
   const carritoAgrupado = agruparProductos(carrito);
 
-  // Calcular subtotal de los artículos
   const subtotal = carrito.reduce(
     (acumulado, producto) => acumulado + Number(producto.precio),
     0,
   );
 
-  // Mostrar precios con formato español
   function formatearPrecio(precio) {
     return Number(precio).toLocaleString("es-ES", {
       style: "currency",
       currency: "EUR",
     });
   }
+
+  // Buscamos el stock actual en el catálogo.
+  function obtenerStock(id) {
+    const producto = productos.find((item) => Number(item.id) === Number(id));
+
+    return Math.max(0, Number(producto?.stock ?? 0));
+  }
+
+  const stockComprobado = !cargandoProductos && !errorProductos;
+
+  const hayProblemasStock = carritoAgrupado.some(
+    (producto) => Number(producto.cantidad) > obtenerStock(producto.id),
+  );
+
+  const puedeFinalizar =
+    carrito.length > 0 && stockComprobado && !hayProblemasStock;
 
   return (
     <section className="pagina-carrito">
@@ -32,57 +54,77 @@ function CartPage({ carrito, onSumar, onRestar, onEliminar }) {
       ) : (
         <div className="pagina-carrito-contenido">
           <ul className="pagina-carrito-lista">
-            {carritoAgrupado.map((producto) => (
-              <li key={producto.id} className="pagina-carrito-item">
-                <img
-                  src={producto.imagen}
-                  alt={producto.nombre}
-                  className="pagina-carrito-imagen"
-                />
+            {carritoAgrupado.map((producto) => {
+              const stockActual = obtenerStock(producto.id);
 
-                <div className="pagina-carrito-info">
-                  <h2>{producto.nombre}</h2>
+              const superaStock = Number(producto.cantidad) > stockActual;
 
-                  <p>{formatearPrecio(producto.precio)} / unidad</p>
+              const alcanzaLimite = Number(producto.cantidad) >= stockActual;
 
-                  <div className="pagina-carrito-cantidad">
-                    <button
-                      type="button"
-                      aria-label={`Quitar una unidad de ${producto.nombre}`}
-                      onClick={() => onRestar(producto.id)}
-                    >
-                      <Minus size={16} />
-                    </button>
+              return (
+                <li key={producto.id} className="pagina-carrito-item">
+                  <img
+                    src={producto.imagen}
+                    alt={producto.nombre}
+                    className="pagina-carrito-imagen"
+                  />
 
-                    <span>{producto.cantidad}</span>
+                  <div className="pagina-carrito-info">
+                    <h2>{producto.nombre}</h2>
 
-                    <button
-                      type="button"
-                      aria-label={`Añadir una unidad de ${producto.nombre}`}
-                      onClick={() => onSumar(producto.id)}
-                    >
-                      <Plus size={16} />
-                    </button>
+                    <p>
+                      {formatearPrecio(producto.precio)}
+                      {" / unidad"}
+                    </p>
+
+                    <div className="pagina-carrito-cantidad">
+                      <button
+                        type="button"
+                        aria-label={`Quitar una unidad de ${producto.nombre}`}
+                        onClick={() => onRestar(producto.id)}
+                      >
+                        <Minus size={16} />
+                      </button>
+
+                      <span>{producto.cantidad}</span>
+
+                      <button
+                        type="button"
+                        aria-label={`Añadir una unidad de ${producto.nombre}`}
+                        onClick={() => onSumar(producto.id)}
+                        disabled={!stockComprobado || alcanzaLimite}
+                      >
+                        <Plus size={16} />
+                      </button>
+                    </div>
+
+                    {stockComprobado && superaStock && (
+                      <p className="pagina-carrito-stock-aviso" role="alert">
+                        {stockActual === 0
+                          ? "Producto agotado o no disponible. Elimínalo del carrito."
+                          : "La cantidad solicitada supera las existencias. Reduce las unidades."}
+                      </p>
+                    )}
+
+                    <p className="pagina-carrito-subtotal-producto">
+                      Subtotal:{" "}
+                      {formatearPrecio(
+                        Number(producto.precio) * Number(producto.cantidad),
+                      )}
+                    </p>
                   </div>
 
-                  <p className="pagina-carrito-subtotal-producto">
-                    Subtotal:{" "}
-                    {formatearPrecio(
-                      Number(producto.precio) * producto.cantidad,
-                    )}
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  className="pagina-carrito-eliminar"
-                  aria-label={`Eliminar ${producto.nombre} del carrito`}
-                  onClick={() => onEliminar(producto.id)}
-                >
-                  <Trash2 size={21} />
-                </button>
-              </li>
-            ))}
+                  <button
+                    type="button"
+                    className="pagina-carrito-eliminar"
+                    aria-label={`Eliminar ${producto.nombre} del carrito`}
+                    onClick={() => onEliminar(producto.id)}
+                  >
+                    <Trash2 size={21} />
+                  </button>
+                </li>
+              );
+            })}
           </ul>
 
           <div className="pagina-carrito-resumen">
@@ -105,9 +147,36 @@ function CartPage({ carrito, onSumar, onRestar, onEliminar }) {
           </div>
         </div>
       )}
-      <Link to="/checkout" className="pagina-carrito-finalizar">
-        Finalizar compra
-      </Link>
+
+      {!stockComprobado && carrito.length > 0 && (
+        <p className="pagina-carrito-stock-aviso" role="status">
+          {cargandoProductos
+            ? "Comprobando disponibilidad..."
+            : "No se pudo comprobar el stock."}
+        </p>
+      )}
+
+      {stockComprobado && hayProblemasStock && (
+        <p className="pagina-carrito-stock-aviso" role="alert">
+          Hay artículos sin existencias suficientes. Revisa las cantidades antes
+          de finalizar la compra.
+        </p>
+      )}
+
+      {/* Solo permitimos continuar con stock suficiente */}
+      {puedeFinalizar ? (
+        <Link to="/checkout" className="pagina-carrito-finalizar">
+          Finalizar compra
+        </Link>
+      ) : (
+        <span
+          className="pagina-carrito-finalizar pagina-carrito-finalizar--deshabilitado"
+          aria-disabled="true"
+        >
+          Finalizar compra
+        </span>
+      )}
+
       <Link to="/" className="volver-tienda">
         Seguir comprando
       </Link>

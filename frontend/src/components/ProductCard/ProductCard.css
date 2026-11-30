@@ -74,3 +74,58 @@
   outline: 2px solid #d9b66f;
   outline-offset: 3px;
 }
+
+/* =========================================
+   DISPONIBILIDAD DE PRODUCTOS
+   ========================================= */
+
+.producto .producto-disponibilidad {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 7px;
+  margin: 12px 0 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.producto .producto-disponibilidad svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.producto .producto-disponibilidad span {
+  display: inline-block;
+  line-height: 18px;
+}
+
+/* Producto disponible: verde */
+.producto .producto-disponibilidad--disponible,
+.producto .producto-disponibilidad--disponible span,
+.producto .producto-disponibilidad--disponible svg {
+  color: #70d99a;
+}
+
+/* Producto agotado: rojo */
+.producto .producto-disponibilidad--agotado,
+.producto .producto-disponibilidad--agotado span,
+.producto .producto-disponibilidad--agotado svg {
+  color: #ff8585;
+}
+
+/* Los iconos conservan su tamaño */
+.producto .producto-disponibilidad svg {
+  flex-shrink: 0;
+}
+
+/* Botón deshabilitado cuando no hay existencias */
+.boton-agregar:disabled,
+.boton-agregar:disabled:hover {
+  background-color: #687281;
+  color: #e5e7eb;
+  cursor: not-allowed;
+  opacity: 0.8;
+}

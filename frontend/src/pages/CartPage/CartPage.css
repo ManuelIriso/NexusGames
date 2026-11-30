@@ -218,6 +218,26 @@
   background-color: #f0cb83;
 }
 
+/* Avisos de stock de la página del carrito */
+.pagina-carrito-stock-aviso {
+  color: #ff8585;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  margin: 12px 0;
+}
+
+.pagina-carrito-cantidad button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.pagina-carrito-finalizar--deshabilitado {
+  display: block;
+  opacity: 0.45;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
 /* Adaptación responsive */
 @media (max-width: 760px) {
   .pagina-carrito-contenido {

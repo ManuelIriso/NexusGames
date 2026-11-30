@@ -232,6 +232,20 @@
   outline-offset: 3px;
 }
 
+/* Avisos de stock del carrito lateral */
+.carrito-stock-aviso {
+  color: #ff8585;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  margin: 8px 0;
+}
+
+.controles-cantidad button:disabled,
+.pagar-carrito:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 @media (max-width: 600px) {
   .panel-carrito {
     width: 100%;

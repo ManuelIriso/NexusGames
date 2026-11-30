@@ -1,0 +1,181 @@
+.admin-productos {
+  margin-top: 25px;
+  color: #f5f5f5;
+}
+
+.admin-productos h3 {
+  color: #d9b66f;
+  margin-top: 0;
+}
+
+.admin-productos-formulario {
+  padding: 22px;
+  border: 1px solid #40516a;
+  border-radius: 12px;
+  background: #1b2b40;
+}
+
+.admin-productos-campos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.admin-productos-campos label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.admin-productos-ancho {
+  grid-column: 1 / -1;
+}
+
+.admin-productos input:not([type="checkbox"]),
+.admin-productos select,
+.admin-productos textarea {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  background: #f7f8fa;
+  color: #1b2b40;
+  border: 1px solid #aeb8c6;
+  border-radius: 7px;
+  padding: 11px;
+  font: inherit;
+}
+
+.admin-productos input:focus-visible,
+.admin-productos select:focus-visible,
+.admin-productos textarea:focus-visible {
+  outline: 2px solid #d9b66f;
+  outline-offset: 2px;
+}
+
+.admin-productos-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 20px 0;
+}
+
+.admin-productos-checkbox input {
+  width: 18px;
+  height: 18px;
+}
+
+.admin-productos-botones,
+.admin-productos-stock {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.admin-productos button {
+  padding: 10px 15px;
+  background: #d9b66f;
+  color: #182437;
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.admin-productos button.secundario {
+  background: transparent;
+  border: 1px solid #d9b66f;
+  color: #d9b66f;
+}
+
+.admin-productos button:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.admin-productos button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.admin-productos-lista {
+  margin-top: 30px;
+}
+
+.admin-productos-lista > p {
+  line-height: 1.6;
+}
+
+.admin-productos-tarjeta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding: 18px;
+  margin-top: 12px;
+  border: 1px solid #40516a;
+  border-radius: 10px;
+  background: #1b2b40;
+}
+
+.admin-productos-tarjeta p {
+  margin: 6px 0;
+  font-size: 0.9rem;
+}
+
+.admin-productos-datos {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  min-width: 0;
+}
+
+.admin-productos-datos img {
+  width: 65px;
+  height: 75px;
+  object-fit: contain;
+  flex-shrink: 0;
+  background: white;
+  border-radius: 6px;
+  padding: 5px;
+  box-sizing: border-box;
+}
+
+.admin-productos-stock label {
+  font-weight: 600;
+}
+
+.admin-productos-stock input {
+  max-width: 90px;
+}
+
+.admin-productos-error {
+  color: #ffb6b6;
+}
+
+.admin-productos-mensaje {
+  color: #b6efbd;
+}
+
+@media (max-width: 900px) {
+  .admin-productos-tarjeta {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .admin-productos-stock,
+  .admin-productos-botones {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 600px) {
+  .admin-productos-campos {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-productos-formulario {
+    padding: 15px;
+  }
+}
