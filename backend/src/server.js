@@ -9,6 +9,10 @@ import authRoutes from "./routes/authRoutes.js";
 import direccionesRoutes from "./routes/direccionesRoutes.js";
 import recuperacionRoutes from "./routes/recuperacionRoutes.js";
 import adminProductosRoutes from "./routes/adminProductosRoutes.js";
+import adminPedidosRoutes from "./routes/adminPedidosRoutes.js";
+import adminCategoriasRoutes from "./routes/adminCategoriesRoutes.js";
+import adminUsuariosRoutes from "./routes/adminUsuariosRoutes.js";
+import adminImagenesRoutes from "./routes/adminImagenesRoutes.js";
 
 // Creamos la aplicación Express.
 const app = express();
@@ -43,7 +47,15 @@ app.use("/api/direcciones", direccionesRoutes);
 
 app.use("/api/auth", recuperacionRoutes);
 
+app.use("/api/admin/pedidos", adminPedidosRoutes);
+
+app.use("/api/admin/usuarios", adminUsuariosRoutes);
+
+app.use("/api/admin/imagenes", adminImagenesRoutes);
+
 app.use("/api/admin", adminProductosRoutes);
+
+app.use("/api/admin/categorias", adminCategoriasRoutes);
 
 // Ponemos en funcionamiento el servidor.
 app.listen(PORT, () => {

@@ -1,6 +1,10 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import AdminProducts from "../../components/AdminProducts/AdminProducts";
+import AdminOrders from "../../components/AdminOrders/AdminOrders";
+import AdminCategories from "../../components/AdminCategories/AdminCategories";
+import AdminUsers from "../../components/AdminUsers/AdminUsers";
+import AdminImages from "../../components/AdminImages/AdminImages";
 
 import {
   LayoutDashboard,
@@ -116,17 +120,26 @@ function AdminPage() {
 
           <p>{seccion.descripcion}</p>
 
-          {seccionActiva === "productos" || seccionActiva === "inventario" ? (
-            <AdminProducts modo={seccionActiva} />
-          ) : (
-            <div className="admin-pendiente">
-              <strong>Sección pendiente de implementar</strong>
+          
 
-              <p>
-                Esta sección se incorporará en una siguiente fase del proyecto.
-              </p>
-            </div>
-          )}
+{seccionActiva === "productos" || seccionActiva === "inventario" ? (
+  <AdminProducts modo={seccionActiva} />
+) : seccionActiva === "pedidos" ? (
+  <AdminOrders />
+) : seccionActiva === "categorias" ? (
+  <AdminCategories />
+) : seccionActiva === "imagenes" ? (
+  <AdminImages />
+) : seccionActiva === "usuarios" ? (
+  <AdminUsers />
+) : (
+  <div className="admin-pendiente">
+    <strong>Sección pendiente de implementar</strong>
+    <p>Esta sección se incorporará en una siguiente fase del proyecto.</p>
+  </div>
+)}
+
+
         </div>
       </div>
     </section>

@@ -1,0 +1,297 @@
+
+/* =========================================
+   ADMINISTRACIÓN DE USUARIOS
+   ========================================= */
+
+.admin-usuarios {
+  margin-top: 28px;
+  min-width: 0;
+}
+
+.admin-usuarios-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.admin-usuarios-cabecera h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 10px;
+  color: #d9b66f;
+  font-size: 1.2rem;
+}
+
+.admin-usuarios-cabecera p {
+  margin: 0;
+  color: #cbd5e1;
+  line-height: 1.5;
+}
+
+.admin-usuarios-actualizar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid #d9b66f;
+  border-radius: 8px;
+  background: transparent;
+  color: #d9b66f;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Resumen de cuentas */
+.admin-usuarios-estadisticas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.admin-usuarios-estadisticas > div {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px;
+  background: #19283c;
+  border: 1px solid #40516a;
+  border-radius: 10px;
+}
+
+.admin-usuarios-estadisticas span {
+  color: #cbd5e1;
+  font-size: 0.9rem;
+}
+
+.admin-usuarios-estadisticas strong {
+  color: #d9b66f;
+  font-size: 1.7rem;
+}
+
+/* Búsqueda y filtros */
+.admin-usuarios-filtros {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.admin-usuarios-busqueda {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 240px;
+  padding: 0 12px;
+  border: 1px solid #77869a;
+  border-radius: 8px;
+  background: #101b2c;
+}
+
+.admin-usuarios-busqueda svg {
+  color: #d9b66f;
+  flex-shrink: 0;
+}
+
+.admin-usuarios-busqueda input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #f5f5f5;
+  padding: 12px 0;
+  font: inherit;
+}
+
+.admin-usuarios-filtros select,
+.admin-usuario-permisos select {
+  min-height: 43px;
+  padding: 10px 12px;
+  border: 1px solid #77869a;
+  border-radius: 8px;
+  background: #101b2c;
+  color: #f5f5f5;
+  font: inherit;
+}
+
+/* Mensajes */
+.admin-usuarios-error,
+.admin-usuarios-exito {
+  padding: 12px 16px;
+  border-radius: 8px;
+  margin: 16px 0;
+}
+
+.admin-usuarios-error {
+  color: #ff9a9a;
+  border: 1px solid #aa5555;
+  background: #38252d;
+}
+
+.admin-usuarios-exito {
+  color: #89e0ac;
+  border: 1px solid #3e8b63;
+  background: #1b3934;
+}
+
+.admin-usuarios-resultados {
+  color: #cbd5e1;
+  font-size: 0.9rem;
+}
+
+.admin-usuarios-vacio {
+  padding: 40px 20px;
+  text-align: center;
+  border: 1px dashed #77869a;
+  border-radius: 10px;
+  color: #cbd5e1;
+}
+
+/* Tarjetas de usuario */
+.admin-usuarios-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.admin-usuario-tarjeta {
+  padding: 20px;
+  background: #19283c;
+  border: 1px solid #40516a;
+  border-radius: 12px;
+  min-width: 0;
+}
+
+.admin-usuario-identidad {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.admin-usuario-icono {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #344a66;
+  color: #d9b66f;
+}
+
+.admin-usuario-datos {
+  min-width: 0;
+}
+
+.admin-usuario-datos h4 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 0 7px;
+  color: #f5f5f5;
+}
+
+.admin-usuario-datos p {
+  margin: 0 0 7px;
+  overflow-wrap: anywhere;
+}
+
+.admin-usuario-datos > span {
+  color: #cbd5e1;
+  font-size: 0.85rem;
+}
+
+.admin-usuario-propia {
+  padding: 4px 9px;
+  border-radius: 20px;
+  background: #344a66;
+  color: #d9b66f;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.admin-usuario-informacion {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 20px;
+  margin: 20px 0;
+  padding: 16px 0;
+  border-top: 1px solid #40516a;
+  border-bottom: 1px solid #40516a;
+}
+
+.admin-usuario-informacion p {
+  margin: 0;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.admin-usuario-informacion strong {
+  color: #d9b66f;
+}
+
+/* Gestión de permisos */
+.admin-usuario-permisos {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.admin-usuario-permisos label {
+  font-weight: 700;
+}
+
+.admin-usuario-permisos select {
+  flex: 1 1 140px;
+}
+
+.admin-usuario-guardar {
+  min-height: 43px;
+  padding: 10px 16px;
+  background: #d9b66f;
+  border: 1px solid #d9b66f;
+  border-radius: 8px;
+  color: #101b2c;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.admin-usuario-guardar:hover:not(:disabled) {
+  background: #f0cb83;
+}
+
+.admin-usuario-permisos small {
+  flex-basis: 100%;
+  color: #cbd5e1;
+}
+
+.admin-usuarios button:disabled,
+.admin-usuarios select:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+@media (max-width: 650px) {
+  .admin-usuarios-estadisticas {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-usuario-informacion {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-usuario-permisos {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
