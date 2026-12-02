@@ -1,5 +1,5 @@
-import { Link } from "react-router";
-import { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 
 import "./CheckoutPage.css";
@@ -11,6 +11,7 @@ import CheckoutAccess from "../../components/CheckoutAccess/CheckoutAccess";
 import ShippingOptions from "../../components/ShippingOptions/ShippingOptions";
 import PaymentOptions from "../../components/PaymentOptions/PaymentOptions";
 import OrderConfirmation from "../../components/OrderConfirmation/OrderConfirmation";
+import TransferInstructions from "../../components/TransferInstructions/TransferInstructions";
 
 // Convertimos una dirección guardada en datos válidos para un pedido.
 function clienteDesdeDireccion(usuario, direccion) {
@@ -20,7 +21,8 @@ function clienteDesdeDireccion(usuario, direccion) {
   const nombreCuenta = String(usuario.nombre || "").trim();
   const apellidosCuenta = String(usuario.apellidos || "").trim();
 
-  const nombreCompletoCuenta = `${nombreCuenta} ${apellidosCuenta}`.trim();
+  const nombreCompletoCuenta =
+    `${nombreCuenta} ${apellidosCuenta}`.trim();
 
   const esTitular =
     destinatario.toLocaleLowerCase("es-ES") ===
@@ -30,7 +32,9 @@ function clienteDesdeDireccion(usuario, direccion) {
 
   const datos = {
     nombre: esTitular ? nombreCuenta : partesNombre[0] || "",
-    apellidos: esTitular ? apellidosCuenta : partesNombre.slice(1).join(" "),
+    apellidos: esTitular
+      ? apellidosCuenta
+      : partesNombre.slice(1).join(" "),
     email: String(usuario.email || "").trim(),
     telefono: String(usuario.telefono || "").trim(),
     direccion: String(direccion.calle || "").trim(),
@@ -58,47 +62,150 @@ function clienteDesdeDireccion(usuario, direccion) {
   return datos;
 }
 
-function CheckoutPage({ carrito, onPedidoConfirmado, onVaciarCarrito }) {
+function CheckoutPage({
+  carrito,
+  onPedidoConfirmado,
+  onVaciarCarrito,
+}) {
   // ==========================================
   // ESTADOS DE AUTENTICACIÓN
   // ==========================================
 
   const [usuarioAutenticado, setUsuarioAutenticado] = useState(null);
-
   const [comprobandoSesion, setComprobandoSesion] = useState(true);
-
   const [errorSesion, setErrorSesion] = useState("");
-
-  const [invitadoSeleccionado, setInvitadoSeleccionado] = useState(false);
+  const [invitadoSeleccionado, setInvitadoSeleccionado] =
+    useState(false);
 
   // ==========================================
   // ESTADOS DE DIRECCIONES GUARDADAS
   // ==========================================
 
   const [direcciones, setDirecciones] = useState([]);
-
-  const [cargandoDirecciones, setCargandoDirecciones] = useState(true);
-
+  const [cargandoDirecciones, setCargandoDirecciones] =
+    useState(true);
   const [errorDirecciones, setErrorDirecciones] = useState("");
-
-  // "guardada": utilizar una dirección del perfil.
-  // "manual": introducir los datos con CheckoutForm.
   const [modoDireccion, setModoDireccion] = useState("manual");
-
   const [direccionId, setDireccionId] = useState("");
 
   // ==========================================
-  // ESTADOS ORIGINALES DEL CHECKOUT
+  // ESTADOS DEL CHECKOUT
   // ==========================================
 
   const [tipoEnvio, setTipoEnvio] = useState("estandar");
   const [metodoPago, setMetodoPago] = useState("tarjeta");
 
-  const [datosClienteConfirmados, setDatosClienteConfirmados] = useState(null);
+  const [datosClienteConfirmados, setDatosClienteConfirmados] =
+    useState(null);
 
   const [pedidoDemo, setPedidoDemo] = useState(null);
   const [enviandoPedido, setEnviandoPedido] = useState(false);
   const [errorPedido, setErrorPedido] = useState("");
+
+  // ==========================================
+  // ESTADOS DE STRIPE
+  // ==========================================
+
+  const [parametros, setParametros] = useSearchParams();
+
+  const sesionStripe = parametros.get("session_id");
+
+  const pagoCancelado =
+    parametros.get("pago") === "cancelado";
+
+  const sesionProcesada = useRef(null);
+
+  const [errorStripe, setErrorStripe] = useState("");
+
+  // ==========================================
+  // VERIFICAR EL PAGO AL REGRESAR DE STRIPE
+  // ==========================================
+
+  useEffect(() => {
+    if (
+      !sesionStripe ||
+      sesionProcesada.current === sesionStripe
+    ) {
+      return;
+    }
+
+    const controlador = new AbortController();
+
+    async function confirmarPagoStripe() {
+      try {
+        const respuesta = await fetch(
+          "/api/stripe/confirmar",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            credentials: "same-origin",
+            signal: controlador.signal,
+            body: JSON.stringify({
+              sessionId: sesionStripe,
+            }),
+          },
+        );
+
+        const resultado = await respuesta.json().catch(() => null);
+
+        if (controlador.signal.aborted) return;
+
+        if (!respuesta.ok || !resultado?.pedido) {
+          throw new Error(
+            resultado?.error ||
+              "No se pudo verificar el pago.",
+          );
+        }
+
+        const pedido = resultado.pedido;
+
+        const nuevoPedido = {
+          ...pedido,
+
+          productos: pedido.productos.map((producto) => ({
+            id: producto.id,
+            nombre: producto.nombre,
+            precio: producto.precioUnitario,
+            cantidad: producto.cantidad,
+
+            imagen:
+              carrito.find(
+                (item) =>
+                  Number(item.id) === Number(producto.id),
+              )?.imagen || "",
+          })),
+        };
+
+        // Evitamos procesar dos veces la misma sesión.
+        sesionProcesada.current = sesionStripe;
+
+        setPedidoDemo(nuevoPedido);
+        setErrorStripe("");
+
+        onPedidoConfirmado(nuevoPedido);
+        onVaciarCarrito();
+
+        // Limpiamos los parámetros de la URL.
+        setParametros({}, { replace: true });
+      } catch (error) {
+        if (!controlador.signal.aborted) {
+          setErrorStripe(error.message);
+        }
+      }
+    }
+
+    confirmarPagoStripe();
+
+    return () => controlador.abort();
+  }, [
+    sesionStripe,
+    carrito,
+    onPedidoConfirmado,
+    onVaciarCarrito,
+    setParametros,
+  ]);
 
   // ==========================================
   // COMPROBAR SI EL CLIENTE HA INICIADO SESIÓN
@@ -122,14 +229,16 @@ function CheckoutPage({ carrito, onPedidoConfirmado, onVaciarCarrito }) {
         }
 
         if (!respuesta.ok) {
-          throw new Error("No se pudo comprobar la sesión de usuario.");
+          throw new Error(
+            "No se pudo comprobar la sesión de usuario.",
+          );
         }
 
         const datos = await respuesta.json();
 
-        // Admitimos las respuestas habituales de nuestra API.
         const usuario =
-          datos && Object.prototype.hasOwnProperty.call(datos, "usuario")
+          datos &&
+          Object.prototype.hasOwnProperty.call(datos, "usuario")
             ? datos.usuario
             : (datos?.user ?? datos);
 
@@ -139,7 +248,9 @@ function CheckoutPage({ carrito, onPedidoConfirmado, onVaciarCarrito }) {
         }
 
         if (!usuario?.id) {
-          throw new Error("El servidor no ha devuelto una sesión válida.");
+          throw new Error(
+            "El servidor no ha devuelto una sesión válida.",
+          );
         }
 
         if (!controlador.signal.aborted) {
@@ -147,7 +258,10 @@ function CheckoutPage({ carrito, onPedidoConfirmado, onVaciarCarrito }) {
         }
       } catch (error) {
         if (!controlador.signal.aborted) {
-          console.error("Error al comprobar la sesión:", error);
+          console.error(
+            "Error al comprobar la sesión:",
+            error,
+          );
 
           setErrorSesion(
             "No se pudo comprobar tu sesión. " +
@@ -199,7 +313,6 @@ function CheckoutPage({ carrito, onPedidoConfirmado, onVaciarCarrito }) {
         setDirecciones(lista);
 
         if (lista.length > 0) {
-          // Localizamos la dirección predeterminada.
           const predeterminada =
             lista.find(
               (direccion) =>
@@ -208,23 +321,22 @@ function CheckoutPage({ carrito, onPedidoConfirmado, onVaciarCarrito }) {
                 direccion.predeterminada === "1",
             ) || lista[0];
 
-          // La seleccionamos automáticamente.
           setDireccionId(String(predeterminada.id));
           setModoDireccion("guardada");
         } else {
-          // Sin direcciones: formulario tradicional.
           setDireccionId("");
           setModoDireccion("manual");
         }
       } catch (error) {
         if (controlador.signal.aborted) return;
 
-        console.error("Error al recuperar las direcciones:", error);
+        console.error(
+          "Error al recuperar las direcciones:",
+          error,
+        );
 
         setErrorDirecciones(error.message);
 
-        // Aunque falle la consulta, permitimos
-        // introducir una dirección manualmente.
         setDireccionId("");
         setModoDireccion("manual");
       } finally {
@@ -248,8 +360,6 @@ function CheckoutPage({ carrito, onPedidoConfirmado, onVaciarCarrito }) {
 
     setDireccionId(id);
     setModoDireccion("guardada");
-
-    // Evitamos utilizar datos antiguos de otro formulario.
     setDatosClienteConfirmados(null);
     setErrorPedido("");
   }
@@ -275,8 +385,6 @@ function CheckoutPage({ carrito, onPedidoConfirmado, onVaciarCarrito }) {
     !errorSesion &&
     (usuarioAutenticado !== null || invitadoSeleccionado);
 
-  // Los invitados utilizan siempre CheckoutForm.
-  // Los registrados solo lo ven si eligen otra dirección.
   const usarFormularioManual =
     usuarioAutenticado === null ||
     (!cargandoDirecciones && modoDireccion === "manual");
@@ -285,10 +393,13 @@ function CheckoutPage({ carrito, onPedidoConfirmado, onVaciarCarrito }) {
     (direccion) => String(direccion.id) === direccionId,
   );
 
-  // Elegimos los datos que realmente enviaremos al backend.
   const datosClienteParaPedido =
-    usuarioAutenticado !== null && modoDireccion === "guardada"
-      ? clienteDesdeDireccion(usuarioAutenticado, direccionElegida)
+    usuarioAutenticado !== null &&
+    modoDireccion === "guardada"
+      ? clienteDesdeDireccion(
+          usuarioAutenticado,
+          direccionElegida,
+        )
       : datosClienteConfirmados;
 
   // ==========================================
@@ -296,11 +407,13 @@ function CheckoutPage({ carrito, onPedidoConfirmado, onVaciarCarrito }) {
   // ==========================================
 
   const subtotal = carrito.reduce(
-    (acumulado, producto) => acumulado + Number(producto.precio),
+    (acumulado, producto) =>
+      acumulado + Number(producto.precio),
     0,
   );
 
-  const costeEnvio = tipoEnvio === "estandar" ? 4.95 : 8.95;
+  const costeEnvio =
+    tipoEnvio === "estandar" ? 4.95 : 8.95;
 
   const totalPedido = subtotal + costeEnvio;
 
@@ -313,7 +426,7 @@ function CheckoutPage({ carrito, onPedidoConfirmado, onVaciarCarrito }) {
   const carritoAgrupado = agruparProductos(carrito);
 
   // ==========================================
-  // CONFIRMAR PEDIDO EN MYSQL
+  // CONFIRMAR PEDIDO O INICIAR PAGO CON STRIPE
   // ==========================================
 
   async function confirmarPedidoDemo() {
@@ -330,12 +443,12 @@ function CheckoutPage({ carrito, onPedidoConfirmado, onVaciarCarrito }) {
     setEnviandoPedido(true);
     setErrorPedido("");
 
-    // Copiamos la dirección seleccionada para este pedido.
-    const datosCliente = { ...datosClienteParaPedido };
+    const datosCliente = {
+      ...datosClienteParaPedido,
+    };
 
     try {
-      // Si estaba registrado, comprobamos que
-      // su sesión continúa siendo válida.
+      // Comprobamos la sesión del usuario registrado.
       if (usuarioAutenticado !== null) {
         const respuestaSesion = await fetch("/api/auth/me", {
           credentials: "same-origin",
@@ -351,9 +464,14 @@ function CheckoutPage({ carrito, onPedidoConfirmado, onVaciarCarrito }) {
         const datosSesion = await respuestaSesion.json();
 
         const usuarioActual =
-          datosSesion?.usuario ?? datosSesion?.user ?? datosSesion;
+          datosSesion?.usuario ??
+          datosSesion?.user ??
+          datosSesion;
 
-        if (String(usuarioActual?.id) !== String(usuarioAutenticado.id)) {
+        if (
+          String(usuarioActual?.id) !==
+          String(usuarioAutenticado.id)
+        ) {
           throw new Error(
             "La cuenta activa ha cambiado. " +
               "Recarga el checkout antes de comprar.",
@@ -361,8 +479,7 @@ function CheckoutPage({ carrito, onPedidoConfirmado, onVaciarCarrito }) {
         }
       }
 
-      // Mantenemos exactamente la estructura
-      // que espera nuestro backend de pedidos.
+      // Preparamos los datos para el backend.
       const datosPedido = {
         cliente: {
           nombre: datosCliente.nombre,
@@ -370,11 +487,17 @@ function CheckoutPage({ carrito, onPedidoConfirmado, onVaciarCarrito }) {
           email: datosCliente.email,
           telefono: datosCliente.telefono || "",
 
-          direccion: datosCliente.direccion ?? datosCliente.calle ?? "",
+          direccion:
+            datosCliente.direccion ??
+            datosCliente.calle ??
+            "",
 
           codigoPostal: datosCliente.codigoPostal,
 
-          ciudad: datosCliente.localidad ?? datosCliente.ciudad ?? "",
+          ciudad:
+            datosCliente.localidad ??
+            datosCliente.ciudad ??
+            "",
 
           provincia: datosCliente.provincia,
         },
@@ -388,8 +511,13 @@ function CheckoutPage({ carrito, onPedidoConfirmado, onVaciarCarrito }) {
         })),
       };
 
-      // Registramos el pedido mediante Express.
-      const respuesta = await fetch("/api/pedidos", {
+      // Elegimos la ruta dependiendo del método de pago.
+      const ruta =
+        metodoPago === "tarjeta"
+          ? "/api/stripe/crear-sesion"
+          : "/api/pedidos";
+
+      const respuesta = await fetch(ruta, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -400,20 +528,43 @@ function CheckoutPage({ carrito, onPedidoConfirmado, onVaciarCarrito }) {
 
       const resultado = await respuesta.json().catch(() => null);
 
+      // ==========================================
+      // PAGO MEDIANTE TARJETA
+      // ==========================================
+
+      if (metodoPago === "tarjeta") {
+        if (!respuesta.ok || !resultado?.url) {
+          throw new Error(
+            resultado?.error ||
+              "No se pudo iniciar el pago con Stripe.",
+          );
+        }
+
+        // Redirigimos a la pasarela de pago.
+        window.location.assign(resultado.url);
+
+        return;
+      }
+
+      // ==========================================
+      // TRANSFERENCIA BANCARIA SIMULADA
+      // ==========================================
+
       if (!respuesta.ok || !resultado?.pedido) {
         throw new Error(
-          resultado?.error || "No se pudo registrar el pedido en el servidor.",
+          resultado?.error ||
+            "No se pudo registrar el pedido en el servidor.",
         );
       }
 
       const pedidoServidor = resultado.pedido;
 
-      // Recuperamos las imágenes locales.
-      // Los precios definitivos proceden de MySQL.
-      const productosConfirmados = pedidoServidor.productos.map(
-        (productoServidor) => {
+      const productosConfirmados =
+        pedidoServidor.productos.map((productoServidor) => {
           const productoLocal = carritoAgrupado.find(
-            (producto) => Number(producto.id) === Number(productoServidor.id),
+            (producto) =>
+              Number(producto.id) ===
+              Number(productoServidor.id),
           );
 
           return {
@@ -423,22 +574,20 @@ function CheckoutPage({ carrito, onPedidoConfirmado, onVaciarCarrito }) {
             precio: productoServidor.precioUnitario,
             cantidad: productoServidor.cantidad,
           };
-        },
-      );
+        });
 
-      // Estructura que utiliza OrderConfirmation.
-      const nuevoPedido = {
-        id: pedidoServidor.id,
-        cliente: { ...datosCliente },
-        productos: productosConfirmados,
-        tipoEnvio,
-        metodoPago,
-        subtotal: pedidoServidor.subtotal,
-        costeEnvio: pedidoServidor.gastosEnvio,
-        total: pedidoServidor.total,
-      };
+     const nuevoPedido = {
+  id: pedidoServidor.id,
+  cliente: { ...datosCliente },
+  productos: productosConfirmados,
+  tipoEnvio,
+  metodoPago,
+  estadoPago: pedidoServidor.estadoPago,
+  subtotal: pedidoServidor.subtotal,
+  costeEnvio: pedidoServidor.gastosEnvio,
+  total: pedidoServidor.total,
+};
 
-      // Confirmamos únicamente si MySQL ha guardado el pedido.
       setPedidoDemo(nuevoPedido);
 
       onPedidoConfirmado(nuevoPedido);
@@ -447,7 +596,8 @@ function CheckoutPage({ carrito, onPedidoConfirmado, onVaciarCarrito }) {
       console.error("Error al confirmar el pedido:", error);
 
       setErrorPedido(
-        error.message || "Ha ocurrido un error al registrar el pedido.",
+        error.message ||
+          "Ha ocurrido un error al registrar el pedido.",
       );
     } finally {
       setEnviandoPedido(false);
@@ -476,11 +626,62 @@ function CheckoutPage({ carrito, onPedidoConfirmado, onVaciarCarrito }) {
           }}
         >
           <h1>
-            {pedidoDemo ? "Resumen de la compra simulada" : "Finalizar compra"}
+            {pedidoDemo
+              ? "Resumen de la compra simulada"
+              : sesionStripe
+                ? "Verificación del pago"
+                : "Finalizar compra"}
           </h1>
 
-          {pedidoDemo ? (
-            <OrderConfirmation pedido={pedidoDemo} />
+         {pedidoDemo ? (
+  <>
+    <OrderConfirmation pedido={pedidoDemo} />
+
+    {pedidoDemo.metodoPago === "transferencia" && (
+      <TransferInstructions pedido={pedidoDemo} />
+    )}
+
+    {pedidoDemo.metodoPago === "tarjeta" &&
+      pedidoDemo.estadoPago === "pagado" && (
+        <p
+          className="checkout-datos-confirmados"
+          role="status"
+        >
+          Pago con tarjeta confirmado correctamente
+          por Stripe en el entorno de pruebas.
+        </p>
+      )}
+  </>
+          ) : sesionStripe ? (
+            <div className="checkout-contenido">
+              {errorStripe ? (
+                <>
+                  <p
+                    className="checkout-error-pedido"
+                    role="alert"
+                  >
+                    {errorStripe}
+                  </p>
+
+                  <p>
+                    No vuelvas a pagar si Stripe ya ha
+                    aceptado el pago.
+                  </p>
+
+                  <button
+                    type="button"
+                    className="checkout-confirmar"
+                    onClick={() => window.location.reload()}
+                  >
+                    Volver a comprobar el pago
+                  </button>
+                </>
+              ) : (
+                <p role="status">
+                  Comprobando el pago con Stripe...
+                </p>
+              )}
+            </div>
           ) : carrito.length === 0 ? (
             <div className="checkout-contenido">
               <p>Tu carrito está vacío.</p>
@@ -491,17 +692,37 @@ function CheckoutPage({ carrito, onPedidoConfirmado, onVaciarCarrito }) {
             </div>
           ) : (
             <div className="checkout-contenido">
+              {pagoCancelado && (
+                <p
+                  className="checkout-error-pedido"
+                  role="status"
+                >
+                  Has vuelto sin completar el pago.
+                  Tu carrito sigue disponible.
+                </p>
+              )}
+
               {/* ACCESO DEL CLIENTE */}
 
               {comprobandoSesion ? (
-                <p role="status">Comprobando tu sesión...</p>
+                <p role="status">
+                  Comprobando tu sesión...
+                </p>
               ) : errorSesion ? (
-                <p className="checkout-error-pedido" role="alert">
+                <p
+                  className="checkout-error-pedido"
+                  role="alert"
+                >
                   {errorSesion}
                 </p>
               ) : usuarioAutenticado !== null ? (
-                <div className="checkout-datos-confirmados" role="status">
-                  <strong>Estás comprando con tu cuenta de Nexus Games.</strong>
+                <div
+                  className="checkout-datos-confirmados"
+                  role="status"
+                >
+                  <strong>
+                    Estás comprando con tu cuenta de Nexus Games.
+                  </strong>
 
                   <p>
                     {usuarioAutenticado.nombre
@@ -511,13 +732,16 @@ function CheckoutPage({ carrito, onPedidoConfirmado, onVaciarCarrito }) {
                   </p>
 
                   <p>
-                    Selecciona una dirección guardada o introduce una nueva.
+                    Selecciona una dirección guardada
+                    o introduce una nueva.
                   </p>
                 </div>
               ) : (
                 <CheckoutAccess
                   invitadoSeleccionado={invitadoSeleccionado}
-                  onContinuarInvitado={() => setInvitadoSeleccionado(true)}
+                  onContinuarInvitado={() =>
+                    setInvitadoSeleccionado(true)
+                  }
                 />
               )}
 
@@ -573,8 +797,8 @@ function CheckoutPage({ carrito, onPedidoConfirmado, onVaciarCarrito }) {
                                   className="checkout-error-pedido"
                                   role="alert"
                                 >
-                                  {errorDirecciones} Puedes introducir una
-                                  dirección nueva.
+                                  {errorDirecciones} Puedes
+                                  introducir una dirección nueva.
                                 </p>
                               )}
 
@@ -591,7 +815,8 @@ function CheckoutPage({ carrito, onPedidoConfirmado, onVaciarCarrito }) {
                                   {direcciones.map((direccion) => {
                                     const seleccionada =
                                       modoDireccion === "guardada" &&
-                                      direccionId === String(direccion.id);
+                                      direccionId ===
+                                        String(direccion.id);
 
                                     const predeterminada =
                                       direccion.predeterminada === true ||
@@ -670,11 +895,12 @@ function CheckoutPage({ carrito, onPedidoConfirmado, onVaciarCarrito }) {
                                 </div>
                               ) : !errorDirecciones ? (
                                 <p>
-                                  No tienes direcciones guardadas en tu perfil.
+                                  No tienes direcciones guardadas
+                                  en tu perfil.
                                 </p>
                               ) : null}
 
-                              {/* OPCIÓN PARA INTRODUCIR OTRA DIRECCIÓN */}
+                              {/* INTRODUCIR OTRA DIRECCIÓN */}
 
                               <label
                                 style={{
@@ -703,15 +929,17 @@ function CheckoutPage({ carrito, onPedidoConfirmado, onVaciarCarrito }) {
                                 />
 
                                 <span>
-                                  <strong>Introducir otra dirección</strong>
+                                  <strong>
+                                    Introducir otra dirección
+                                  </strong>
 
                                   <span
                                     style={{
                                       display: "block",
                                     }}
                                   >
-                                    Rellenar los datos de envío para este
-                                    pedido.
+                                    Rellenar los datos de envío
+                                    para este pedido.
                                   </span>
                                 </span>
                               </label>
@@ -720,8 +948,7 @@ function CheckoutPage({ carrito, onPedidoConfirmado, onVaciarCarrito }) {
                         </section>
                       )}
 
-                      {/* FORMULARIO ORIGINAL:
-                          INVITADOS O DIRECCIÓN NUEVA */}
+                      {/* FORMULARIO MANUAL */}
 
                       {usarFormularioManual && (
                         <>
@@ -735,24 +962,28 @@ function CheckoutPage({ carrito, onPedidoConfirmado, onVaciarCarrito }) {
                               className="checkout-datos-confirmados"
                               role="status"
                             >
-                              Los datos del cliente se han comprobado
-                              correctamente. Todavía no se ha realizado ningún
-                              pedido.
+                              Los datos del cliente se han
+                              comprobado correctamente. Todavía
+                              no se ha realizado ningún pedido.
                             </p>
                           )}
                         </>
                       )}
 
-                      {/* AVISO SI FALTAN DATOS EN LA DIRECCIÓN */}
+                      {/* AVISO DE DIRECCIÓN INCOMPLETA */}
 
                       {usuarioAutenticado !== null &&
                         !cargandoDirecciones &&
                         modoDireccion === "guardada" &&
                         !datosClienteParaPedido && (
-                          <p className="checkout-error-pedido" role="alert">
-                            La dirección guardada no tiene todos los datos
-                            necesarios del destinatario. Corrígela en Mi perfil
-                            o selecciona «Introducir otra dirección».
+                          <p
+                            className="checkout-error-pedido"
+                            role="alert"
+                          >
+                            La dirección guardada no tiene todos
+                            los datos necesarios del destinatario.
+                            Corrígela en Mi perfil o selecciona
+                            «Introducir otra dirección».
                           </p>
                         )}
 
@@ -782,8 +1013,14 @@ function CheckoutPage({ carrito, onPedidoConfirmado, onVaciarCarrito }) {
 
                   <ul className="checkout-lista-productos">
                     {carritoAgrupado.map((producto) => (
-                      <li key={producto.id} className="checkout-item-producto">
-                        <img src={producto.imagen} alt={producto.nombre} />
+                      <li
+                        key={producto.id}
+                        className="checkout-item-producto"
+                      >
+                        <img
+                          src={producto.imagen}
+                          alt={producto.nombre}
+                        />
 
                         <div className="checkout-info-producto">
                           <h3>{producto.nombre}</h3>
@@ -797,7 +1034,8 @@ function CheckoutPage({ carrito, onPedidoConfirmado, onVaciarCarrito }) {
 
                         <strong>
                           {formatearPrecio(
-                            Number(producto.precio) * producto.cantidad,
+                            Number(producto.precio) *
+                              producto.cantidad,
                           )}
                         </strong>
                       </li>
@@ -809,7 +1047,9 @@ function CheckoutPage({ carrito, onPedidoConfirmado, onVaciarCarrito }) {
                   <div className="checkout-subtotal">
                     <span>Subtotal:</span>
 
-                    <strong>{formatearPrecio(subtotal)}</strong>
+                    <strong>
+                      {formatearPrecio(subtotal)}
+                    </strong>
                   </div>
 
                   {/* GASTOS DE ENVÍO Y TOTAL */}
@@ -819,13 +1059,17 @@ function CheckoutPage({ carrito, onPedidoConfirmado, onVaciarCarrito }) {
                       <div>
                         <span>Gastos de envío:</span>
 
-                        <strong>{formatearPrecio(costeEnvio)}</strong>
+                        <strong>
+                          {formatearPrecio(costeEnvio)}
+                        </strong>
                       </div>
 
                       <div>
                         <span>Total del pedido:</span>
 
-                        <strong>{formatearPrecio(totalPedido)}</strong>
+                        <strong>
+                          {formatearPrecio(totalPedido)}
+                        </strong>
                       </div>
 
                       <div>
@@ -840,7 +1084,7 @@ function CheckoutPage({ carrito, onPedidoConfirmado, onVaciarCarrito }) {
                     </div>
                   )}
 
-                  {/* CONFIRMAR PEDIDO */}
+                  {/* CONFIRMAR PEDIDO O PAGAR CON STRIPE */}
 
                   {mostrarFormulario && (
                     <button
@@ -850,19 +1094,25 @@ function CheckoutPage({ carrito, onPedidoConfirmado, onVaciarCarrito }) {
                       disabled={
                         !datosClienteParaPedido ||
                         enviandoPedido ||
-                        (usuarioAutenticado !== null && cargandoDirecciones)
+                        (usuarioAutenticado !== null &&
+                          cargandoDirecciones)
                       }
                     >
                       {enviandoPedido
-                        ? "Registrando pedido..."
-                        : "Confirmar pedido de demostración"}
+                        ? "Procesando pedido..."
+                        : metodoPago === "tarjeta"
+                          ? "Pagar con Stripe (prueba)"
+                          : "Confirmar pedido de demostración"}
                     </button>
                   )}
 
                   {/* ERRORES DEL SERVIDOR */}
 
                   {errorPedido && (
-                    <p className="checkout-error-pedido" role="alert">
+                    <p
+                      className="checkout-error-pedido"
+                      role="alert"
+                    >
                       {errorPedido}
                     </p>
                   )}
@@ -870,11 +1120,15 @@ function CheckoutPage({ carrito, onPedidoConfirmado, onVaciarCarrito }) {
               </div>
 
               <p className="checkout-aviso">
-                El pago online estará disponible cuando integremos la pasarela
-                de pago con el backend.
+                Los pagos con tarjeta se realizan en el
+                entorno de pruebas de Stripe. No se efectúan
+                cobros reales. La transferencia es una demostración.
               </p>
 
-              <Link to="/carrito" className="checkout-volver">
+              <Link
+                to="/carrito"
+                className="checkout-volver"
+              >
                 Volver al carrito
               </Link>
             </div>

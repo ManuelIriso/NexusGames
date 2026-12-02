@@ -1,0 +1,82 @@
+.transferencia-instrucciones {
+  background-color: #23344b;
+  border: 1px solid #d9b66f;
+  border-radius: 12px;
+  padding: 25px;
+  margin: 25px auto;
+  max-width: 700px;
+  color: #ffffff;
+}
+
+.transferencia-instrucciones h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #d9b66f;
+  margin-top: 0;
+  font-size: 1.3rem;
+}
+
+.transferencia-pendiente {
+  display: inline-block;
+  background-color: rgba(217, 182, 111, 0.15);
+  color: #d9b66f;
+  border: 1px solid #d9b66f;
+  border-radius: 6px;
+  padding: 7px 12px;
+  font-weight: bold;
+  font-size: 0.9rem;
+}
+
+.transferencia-instrucciones p {
+  line-height: 1.6;
+}
+
+.transferencia-datos {
+  background-color: #111d2d;
+  border-radius: 8px;
+  padding: 18px;
+  margin-top: 20px;
+}
+
+.transferencia-datos > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  padding: 12px 0;
+}
+
+.transferencia-datos strong {
+  color: #d9b66f;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.transferencia-total {
+  border-top: 1px solid #52647a;
+  font-size: 1.2rem;
+  margin-top: 8px;
+}
+
+.transferencia-aviso {
+  font-size: 0.85rem;
+  color: #c3ccda;
+  margin-bottom: 0;
+}
+
+@media (max-width: 600px) {
+  .transferencia-instrucciones {
+    padding: 16px;
+  }
+
+  .transferencia-datos > div {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+  }
+
+  .transferencia-datos strong {
+    text-align: left;
+  }
+}

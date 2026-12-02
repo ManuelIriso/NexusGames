@@ -12,6 +12,19 @@ const coloresEstado = {
   Demostración: "demo",
 };
 
+// Estados de pago.
+const estadosPago = {
+  pagado: "Pagado",
+  pendiente: "Pendiente de pago",
+  no_verificado: "No verificado",
+};
+
+// Métodos de pago.
+const metodosPago = {
+  tarjeta: "Tarjeta bancaria",
+  transferencia: "Transferencia bancaria",
+};
+
 // Formateamos los importes en euros.
 function formatearPrecio(importe) {
   return Number(importe).toLocaleString("es-ES", {
@@ -24,7 +37,9 @@ function formatearPrecio(importe) {
 function calcularTotal(pedido) {
   const subtotal = pedido.productos.reduce(
     (total, producto) =>
-      total + Number(producto.precio) * Number(producto.cantidad),
+      total +
+      Number(producto.precio) *
+        Number(producto.cantidad),
     0,
   );
 
@@ -35,7 +50,7 @@ function ProfileOrders() {
   // Controlamos qué pedido tiene los detalles abiertos.
   const [pedidoAbierto, setPedidoAbierto] = useState(null);
 
-  // Pedidos reales recuperados desde MySQL.
+  // Pedidos recuperados desde MySQL.
   const [pedidosGuardados, setPedidosGuardados] = useState([]);
 
   // Estados de carga y error.
@@ -59,11 +74,16 @@ function ProfileOrders() {
         const datos = await respuesta.json().catch(() => null);
 
         if (!respuesta.ok) {
-          throw new Error(datos?.error || "No se pudo consultar el historial.");
+          throw new Error(
+            datos?.error ||
+              "No se pudo consultar el historial.",
+          );
         }
 
         if (!Array.isArray(datos)) {
-          throw new Error("El servidor ha devuelto un historial no válido.");
+          throw new Error(
+            "El servidor ha devuelto un historial no válido.",
+          );
         }
 
         // Los pedidos proceden exclusivamente de MySQL.
@@ -72,9 +92,14 @@ function ProfileOrders() {
         }
       } catch (errorCarga) {
         if (!controlador.signal.aborted) {
-          console.error("Error al recuperar pedidos:", errorCarga);
+          console.error(
+            "Error al recuperar pedidos:",
+            errorCarga,
+          );
 
-          setError("No se pudo cargar el historial de pedidos.");
+          setError(
+            "No se pudo cargar el historial de pedidos.",
+          );
         }
       } finally {
         if (!controlador.signal.aborted) {
@@ -85,13 +110,14 @@ function ProfileOrders() {
 
     cargarPedidos();
 
-    // Cancelamos la petición si se cierra el apartado.
     return () => controlador.abort();
   }, []);
 
   // Abrimos o cerramos los detalles de un pedido.
   function alternarPedido(id) {
-    setPedidoAbierto((anterior) => (anterior === id ? null : id));
+    setPedidoAbierto((anterior) =>
+      anterior === id ? null : id,
+    );
   }
 
   return (
@@ -99,23 +125,27 @@ function ProfileOrders() {
       <h2>Mis pedidos</h2>
 
       <p className="perfil-pedidos-aviso">
-        Aquí puedes consultar el historial de compras asociadas a tu cuenta de
-        Nexus Games. Las compras son simuladas y no se ha efectuado ningún cobro
-        real.
+        Aquí puedes consultar el historial de compras
+        asociadas a tu cuenta de Nexus Games. Las compras
+        son simuladas y no se ha efectuado ningún cobro real.
       </p>
 
       {/* Estado de carga */}
-      {cargando && <p role="status">Cargando pedidos...</p>}
+      {cargando && (
+        <p role="status">Cargando pedidos...</p>
+      )}
 
       {/* Error del servidor */}
       {error && <p role="alert">{error}</p>}
 
       {/* Cuenta sin pedidos */}
-      {!cargando && !error && pedidosGuardados.length === 0 && (
-        <p className="perfil-pedidos-aviso">
-          Todavía no tienes pedidos asociados a tu cuenta.
-        </p>
-      )}
+      {!cargando &&
+        !error &&
+        pedidosGuardados.length === 0 && (
+          <p className="perfil-pedidos-aviso">
+            Todavía no tienes pedidos asociados a tu cuenta.
+          </p>
+        )}
 
       {/* ==========================================
           LISTADO DE PEDIDOS
@@ -124,7 +154,10 @@ function ProfileOrders() {
       {!cargando && !error && (
         <div className="perfil-pedidos-lista">
           {pedidosGuardados.map((pedido) => (
-            <article key={pedido.id} className="perfil-pedidos-tarjeta">
+            <article
+              key={pedido.id}
+              className="perfil-pedidos-tarjeta"
+            >
               {/* Cabecera del pedido */}
               <div className="perfil-pedidos-cabecera">
                 <div>
@@ -136,7 +169,8 @@ function ProfileOrders() {
                   className={
                     `perfil-pedidos-estado ` +
                     `perfil-pedidos-estado--${
-                      coloresEstado[pedido.estado] || "desconocido"
+                      coloresEstado[pedido.estado] ||
+                      "desconocido"
                     }`
                   }
                 >
@@ -144,11 +178,41 @@ function ProfileOrders() {
                 </span>
               </div>
 
+              {/* NUEVO: información del pago */}
+              <div className="perfil-pedidos-pago">
+                <div>
+                  <span>Método de pago</span>
+
+                  <strong>
+                    {metodosPago[pedido.metodoPago] ||
+                      "No disponible"}
+                  </strong>
+                </div>
+
+                <div>
+                  <span>Estado del pago</span>
+
+                  <strong
+                    className={
+                      `perfil-pago-estado ` +
+                      `perfil-pago-estado--${
+                        pedido.estadoPago || "no_verificado"
+                      }`
+                    }
+                  >
+                    {estadosPago[pedido.estadoPago] ||
+                      "No verificado"}
+                  </strong>
+                </div>
+              </div>
+
               {/* Resumen económico */}
               <div className="perfil-pedidos-resumen">
                 <span>Total del pedido</span>
 
-                <strong>{formatearPrecio(calcularTotal(pedido))}</strong>
+                <strong>
+                  {formatearPrecio(calcularTotal(pedido))}
+                </strong>
               </div>
 
               {/* Botón para desplegar detalles */}
@@ -198,38 +262,47 @@ function ProfileOrders() {
                     <h4>Productos del pedido</h4>
 
                     {/* Productos comprados */}
-                    {pedido.productos.map((producto, indice) => (
-                      <div
-                        key={`${pedido.id}-${indice}`}
-                        className="perfil-pedidos-producto"
-                      >
-                        <div>
-                          <p>{producto.nombre}</p>
+                    {pedido.productos.map(
+                      (producto, indice) => (
+                        <div
+                          key={`${pedido.id}-${indice}`}
+                          className="perfil-pedidos-producto"
+                        >
+                          <div>
+                            <p>{producto.nombre}</p>
 
-                          <small>Cantidad: {producto.cantidad}</small>
+                            <small>
+                              Cantidad: {producto.cantidad}
+                            </small>
+                          </div>
+
+                          <span>
+                            {formatearPrecio(
+                              Number(producto.precio) *
+                                Number(producto.cantidad),
+                            )}
+                          </span>
                         </div>
-
-                        <span>
-                          {formatearPrecio(
-                            Number(producto.precio) * Number(producto.cantidad),
-                          )}
-                        </span>
-                      </div>
-                    ))}
+                      ),
+                    )}
 
                     {/* Total del pedido */}
                     <div className="perfil-pedidos-total">
                       <p>
                         <span>Gastos de envío</span>
 
-                        <span>{formatearPrecio(pedido.envio)}</span>
+                        <span>
+                          {formatearPrecio(pedido.envio)}
+                        </span>
                       </p>
 
                       <p>
                         <strong>Total</strong>
 
                         <strong>
-                          {formatearPrecio(calcularTotal(pedido))}
+                          {formatearPrecio(
+                            calcularTotal(pedido),
+                          )}
                         </strong>
                       </p>
                     </div>

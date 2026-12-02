@@ -20,7 +20,6 @@ function obtenerTokenSesion(req) {
     : null;
 }
 
-// Almacenamos únicamente hashes de los tokens.
 function calcularHash(token) {
   return createHash("sha256").update(token).digest("hex");
 }
@@ -32,7 +31,6 @@ function calcularHash(token) {
 async function obtenerUsuarioAutenticado(req) {
   const token = req.cookies?.[COOKIE_AUTENTICACION];
 
-  // Si no hay sesión de usuario, puede comprar como invitado.
   if (typeof token !== "string" || !/^[a-f0-9]{64}$/.test(token)) {
     return null;
   }
@@ -46,7 +44,6 @@ async function obtenerUsuarioAutenticado(req) {
     [calcularHash(token)],
   );
 
-  // Nunca confiamos en un ID enviado desde React.
   return sesiones[0]?.usuario_id ?? null;
 }
 
@@ -54,16 +51,14 @@ async function obtenerUsuarioAutenticado(req) {
 // CONFIGURACIÓN DE PEDIDOS
 // ======================================================
 
-// Gastos de envío definidos en el servidor.
 const gastosEnvio = {
   estandar: 4.95,
   express: 8.95,
 };
 
-// Convertimos céntimos a euros.
-const euros = (centimos) => Number((centimos / 100).toFixed(2));
+const euros = (centimos) =>
+  Number((centimos / 100).toFixed(2));
 
-// Creamos errores controlados.
 function errorPedido(mensaje, estado = 400) {
   const error = new Error(mensaje);
   error.estado = estado;
@@ -81,7 +76,11 @@ function validarPedido(body) {
 
   const { cliente, productos, tipoEnvio, metodoPago } = body;
 
-  if (!cliente || typeof cliente !== "object" || Array.isArray(cliente)) {
+  if (
+    !cliente ||
+    typeof cliente !== "object" ||
+    Array.isArray(cliente)
+  ) {
     throw errorPedido("Faltan los datos del cliente.");
   }
 
@@ -116,10 +115,15 @@ function validarPedido(body) {
   }
 
   if (!/^\d{5}$/.test(datos.codigoPostal)) {
-    throw errorPedido("El código postal debe tener cinco dígitos.");
+    throw errorPedido(
+      "El código postal debe tener cinco dígitos.",
+    );
   }
 
-  if (cliente.telefono != null && typeof cliente.telefono !== "string") {
+  if (
+    cliente.telefono != null &&
+    typeof cliente.telefono !== "string"
+  ) {
     throw errorPedido("El teléfono no es válido.");
   }
 
@@ -142,14 +146,20 @@ function validarPedido(body) {
     productos.length === 0 ||
     productos.length > 20
   ) {
-    throw errorPedido("El pedido debe contener entre 1 y 20 líneas.");
+    throw errorPedido(
+      "El pedido debe contener entre 1 y 20 líneas.",
+    );
   }
 
-  // Agrupamos productos repetidos y validamos cantidades.
+  // Agrupamos productos repetidos.
   const cantidades = new Map();
 
   for (const item of productos) {
-    if (!item || typeof item !== "object" || Array.isArray(item)) {
+    if (
+      !item ||
+      typeof item !== "object" ||
+      Array.isArray(item)
+    ) {
       throw errorPedido("Hay un producto no válido.");
     }
 
@@ -163,20 +173,25 @@ function validarPedido(body) {
       cantidad < 1 ||
       cantidad > 99
     ) {
-      throw errorPedido("El producto o su cantidad no son válidos.");
+      throw errorPedido(
+        "El producto o su cantidad no son válidos.",
+      );
     }
 
     const acumulada = (cantidades.get(id) || 0) + cantidad;
 
     if (acumulada > 99) {
-      throw errorPedido("Cantidad máxima de 99 unidades por producto.");
+      throw errorPedido(
+        "Cantidad máxima de 99 unidades por producto.",
+      );
     }
 
     cantidades.set(id, acumulada);
   }
 
-  // Mantenemos un orden constante al bloquear productos.
-  const lineas = [...cantidades.entries()].sort((a, b) => a[0] - b[0]);
+  const lineas = [...cantidades.entries()].sort(
+    (a, b) => a[0] - b[0],
+  );
 
   return {
     datos,
@@ -188,7 +203,7 @@ function validarPedido(body) {
 
 // ======================================================
 // GET /api/pedidos/mios
-// Historial del usuario registrado o del invitado.
+// HISTORIAL DE PEDIDOS
 // ======================================================
 
 router.get("/mios", async (req, res) => {
@@ -196,24 +211,28 @@ router.get("/mios", async (req, res) => {
     const usuarioId = await obtenerUsuarioAutenticado(req);
     const tokenInvitado = obtenerTokenSesion(req);
 
-    // Si hay usuario autenticado, consultamos sus pedidos.
-    // Si no, conservamos el historial del navegador invitado.
     if (usuarioId === null && !tokenInvitado) {
       return res.json([]);
     }
 
     const condicion =
-      usuarioId !== null ? "p.usuario_id = ?" : "p.sesion_invitado_hash = ?";
+      usuarioId !== null
+        ? "p.usuario_id = ?"
+        : "p.sesion_invitado_hash = ?";
 
     const valorBusqueda =
-      usuarioId !== null ? usuarioId : calcularHash(tokenInvitado);
+      usuarioId !== null
+        ? usuarioId
+        : calcularHash(tokenInvitado);
 
     const [filas] = await pool.execute(
       `SELECT
          p.id,
          DATE_FORMAT(p.fecha, '%d/%m/%Y') AS fecha,
          p.estado,
-         p.gastos_envio AS envio,
+p.estado_pago AS estadoPago,
+p.metodo_pago AS metodoPago,
+p.gastos_envio AS envio,
          lp.cantidad,
          lp.precio_unitario AS precio,
          pr.nombre
@@ -227,7 +246,6 @@ router.get("/mios", async (req, res) => {
       [valorBusqueda],
     );
 
-    // Agrupamos las líneas correspondientes a cada pedido.
     const pedidos = new Map();
 
     const nombresEstado = {
@@ -244,9 +262,12 @@ router.get("/mios", async (req, res) => {
           id: `NG-${String(fila.id).padStart(5, "0")}`,
           fecha: fila.fecha,
           estado:
-            nombresEstado[String(fila.estado).toLowerCase()] || fila.estado,
-          envio: Number(fila.envio),
-          productos: [],
+            nombresEstado[String(fila.estado).toLowerCase()] ||
+            fila.estado,
+          estadoPago: fila.estadoPago,
+metodoPago: fila.metodoPago,
+envio: Number(fila.envio),
+productos: [],
         });
       }
 
@@ -268,142 +289,216 @@ router.get("/mios", async (req, res) => {
 });
 
 // ======================================================
+// FUNCIÓN COMPARTIDA PARA REGISTRAR PEDIDOS
+// ======================================================
+
+export async function registrarPedido(
+  conexion,
+  pedido,
+  usuarioId,
+  hashSesion,
+  cotizacion = null,
+) {
+  const {
+  datos,
+  lineas,
+  tipoEnvio,
+  metodoPago,
+} = pedido;
+
+// Estado del pago independiente del estado del pedido.
+const estadoPago =
+  metodoPago === "tarjeta" && cotizacion
+    ? "pagado"
+    : "pendiente";
+
+  let subtotalCentimos = 0;
+
+  const productosPedido = [];
+
+  for (const [id, cantidad] of lineas) {
+    const cotizado = cotizacion?.find(
+      (item) => item.id === id,
+    );
+
+    if (
+      cotizacion &&
+      (!cotizado || cotizado.cantidad !== cantidad)
+    ) {
+      throw errorPedido(
+        "La cotización del pago no coincide con el pedido.",
+        409,
+      );
+    }
+
+    // Bloqueamos el producto durante la transacción.
+    const [filas] = await conexion.execute(
+      `SELECT id, nombre, precio, stock, activo
+       FROM productos
+       WHERE id = ?
+       FOR UPDATE`,
+      [id],
+    );
+
+    if (filas.length === 0 || !filas[0].activo) {
+      throw errorPedido(
+        `El producto ${id} no está disponible.`,
+        404,
+      );
+    }
+
+    const producto = filas[0];
+
+    if (producto.stock < cantidad) {
+      throw errorPedido(
+        `Stock insuficiente para ${producto.nombre}.`,
+        409,
+      );
+    }
+
+    // Stripe utiliza el precio cotizado previamente
+    // por el servidor. La transferencia consulta MySQL.
+    const precioCentimos = Math.round(
+      Number(cotizado?.precioUnitario ?? producto.precio) * 100,
+    );
+
+    subtotalCentimos += precioCentimos * cantidad;
+
+    productosPedido.push({
+      id: producto.id,
+      nombre: cotizado?.nombre ?? producto.nombre,
+      cantidad,
+      precioUnitario: euros(precioCentimos),
+    });
+
+    // Descontamos las existencias.
+    await conexion.execute(
+      `UPDATE productos
+       SET stock = stock - ?
+       WHERE id = ?`,
+      [cantidad, id],
+    );
+  }
+
+  const envioCentimos = Math.round(
+    gastosEnvio[tipoEnvio] * 100,
+  );
+
+  const totalCentimos = subtotalCentimos + envioCentimos;
+
+  const [resultado] = await conexion.execute(
+  `INSERT INTO pedidos (
+     nombre,
+     apellidos,
+     email,
+     telefono,
+     direccion,
+     codigo_postal,
+     ciudad,
+     provincia,
+     tipo_envio,
+     gastos_envio,
+     metodo_pago,
+     estado_pago,
+     subtotal,
+     total,
+     usuario_id,
+     sesion_invitado_hash
+   ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  [
+    datos.nombre,
+    datos.apellidos,
+    datos.email,
+    datos.telefono || null,
+    datos.direccion,
+    datos.codigoPostal,
+    datos.ciudad,
+    datos.provincia,
+    tipoEnvio,
+    euros(envioCentimos),
+    metodoPago,
+    estadoPago,
+    euros(subtotalCentimos),
+    euros(totalCentimos),
+    usuarioId,
+    hashSesion,
+  ],
+);
+  const pedidoId = resultado.insertId;
+
+  // Guardamos las líneas del pedido.
+  for (const producto of productosPedido) {
+    await conexion.execute(
+      `INSERT INTO lineas_pedido (
+         pedido_id,
+         producto_id,
+         cantidad,
+         precio_unitario
+       ) VALUES (?, ?, ?, ?)`,
+      [
+        pedidoId,
+        producto.id,
+        producto.cantidad,
+        producto.precioUnitario,
+      ],
+    );
+  }
+
+  return {
+  id: pedidoId,
+  estado: "pendiente",
+  estadoPago,
+  subtotal: euros(subtotalCentimos),
+  gastosEnvio: euros(envioCentimos),
+  total: euros(totalCentimos),
+  productos: productosPedido,
+};
+}
+
+// ======================================================
 // POST /api/pedidos
-// Registramos una compra simulada.
+// TRANSFERENCIA BANCARIA SIMULADA
 // ======================================================
 
 router.post("/", async (req, res) => {
   let conexion;
 
   try {
-    const { datos, lineas, tipoEnvio, metodoPago } = validarPedido(req.body);
+    const pedidoValidado = validarPedido(req.body);
 
-    // NUEVO:
-    // Comprobamos si la compra pertenece a un usuario.
+    // Impedimos registrar compras con tarjeta
+    // sin pasar previamente por Stripe.
+    if (pedidoValidado.metodoPago === "tarjeta") {
+      throw errorPedido(
+        "Los pedidos con tarjeta deben pagarse mediante Stripe.",
+      );
+    }
+
     const usuarioId = await obtenerUsuarioAutenticado(req);
 
-    // Las compras invitadas siguen utilizando su cookie.
-    // Las compras de usuarios registrados utilizan usuario_id.
     const tokenSesion =
       usuarioId === null
-        ? obtenerTokenSesion(req) || randomBytes(32).toString("hex")
+        ? obtenerTokenSesion(req) ||
+          randomBytes(32).toString("hex")
         : null;
 
-    const hashSesion = tokenSesion ? calcularHash(tokenSesion) : null;
+    const hashSesion = tokenSesion
+      ? calcularHash(tokenSesion)
+      : null;
 
     conexion = await pool.getConnection();
 
-    // Todas las operaciones pertenecen a una transacción.
     await conexion.beginTransaction();
 
-    let subtotalCentimos = 0;
-    const productosPedido = [];
-
-    for (const [id, cantidad] of lineas) {
-      // Bloqueamos cada producto mientras se procesa.
-      const [filas] = await conexion.execute(
-        `SELECT id, nombre, precio, stock, activo
-         FROM productos
-         WHERE id = ?
-         FOR UPDATE`,
-        [id],
-      );
-
-      if (filas.length === 0 || !filas[0].activo) {
-        throw errorPedido(`El producto ${id} no está disponible.`, 404);
-      }
-
-      const producto = filas[0];
-
-      if (producto.stock < cantidad) {
-        throw errorPedido(`Stock insuficiente para ${producto.nombre}.`, 409);
-      }
-
-      // Siempre utilizamos el precio almacenado en MySQL.
-      const precioCentimos = Math.round(Number(producto.precio) * 100);
-
-      subtotalCentimos += precioCentimos * cantidad;
-
-      productosPedido.push({
-        id: producto.id,
-        nombre: producto.nombre,
-        cantidad,
-        precioUnitario: euros(precioCentimos),
-      });
-
-      // Actualizamos el stock.
-      await conexion.execute(
-        `UPDATE productos
-         SET stock = stock - ?
-         WHERE id = ?`,
-        [cantidad, id],
-      );
-    }
-
-    const envioCentimos = Math.round(gastosEnvio[tipoEnvio] * 100);
-
-    const totalCentimos = subtotalCentimos + envioCentimos;
-
-    // NUEVO:
-    // Guardamos usuario_id para usuarios registrados.
-    // Conservamos sesion_invitado_hash para invitados.
-    const [resultado] = await conexion.execute(
-      `INSERT INTO pedidos (
-         nombre,
-         apellidos,
-         email,
-         telefono,
-         direccion,
-         codigo_postal,
-         ciudad,
-         provincia,
-         tipo_envio,
-         gastos_envio,
-         metodo_pago,
-         subtotal,
-         total,
-         usuario_id,
-         sesion_invitado_hash
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        datos.nombre,
-        datos.apellidos,
-        datos.email,
-        datos.telefono || null,
-        datos.direccion,
-        datos.codigoPostal,
-        datos.ciudad,
-        datos.provincia,
-        tipoEnvio,
-        euros(envioCentimos),
-        metodoPago,
-        euros(subtotalCentimos),
-        euros(totalCentimos),
-        usuarioId,
-        hashSesion,
-      ],
+    const pedido = await registrarPedido(
+      conexion,
+      pedidoValidado,
+      usuarioId,
+      hashSesion,
     );
 
-    const pedidoId = resultado.insertId;
-
-    // Guardamos los productos del pedido.
-    for (const producto of productosPedido) {
-      await conexion.execute(
-        `INSERT INTO lineas_pedido (
-           pedido_id,
-           producto_id,
-           cantidad,
-           precio_unitario
-         ) VALUES (?, ?, ?, ?)`,
-        [pedidoId, producto.id, producto.cantidad, producto.precioUnitario],
-      );
-    }
-
-    // Confirmamos la transacción completa.
     await conexion.commit();
 
-    // Solo los invitados necesitan la cookie de compras.
-    // No alteramos su funcionamiento anterior.
     if (tokenSesion) {
       res.cookie(NOMBRE_COOKIE, tokenSesion, {
         httpOnly: true,
@@ -417,22 +512,17 @@ router.post("/", async (req, res) => {
     return res.status(201).json({
       mensaje: "Pedido de demostración registrado correctamente.",
       aviso: "No se ha realizado ningún cobro real.",
-      pedido: {
-        id: pedidoId,
-        estado: "pendiente",
-        subtotal: euros(subtotalCentimos),
-        gastosEnvio: euros(envioCentimos),
-        total: euros(totalCentimos),
-        productos: productosPedido,
-      },
+      pedido,
     });
   } catch (error) {
-    // Si algo falla, deshacemos la transacción.
     if (conexion) {
       try {
         await conexion.rollback();
       } catch (errorRollback) {
-        console.error("Error al revertir pedido:", errorRollback);
+        console.error(
+          "Error al revertir pedido:",
+          errorRollback,
+        );
       }
     }
 
@@ -446,8 +536,21 @@ router.post("/", async (req, res) => {
         : "No se ha podido registrar el pedido.",
     });
   } finally {
-    if (conexion) conexion.release();
+    if (conexion) {
+      conexion.release();
+    }
   }
 });
+
+// Exportamos las funciones que necesita Stripe.
+export {
+  validarPedido,
+  obtenerUsuarioAutenticado,
+  obtenerTokenSesion,
+  calcularHash,
+  gastosEnvio,
+  errorPedido,
+  NOMBRE_COOKIE,
+};
 
 export default router;

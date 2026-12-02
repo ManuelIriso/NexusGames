@@ -14,9 +14,22 @@ import adminCategoriasRoutes from "./routes/adminCategoriesRoutes.js";
 import adminUsuariosRoutes from "./routes/adminUsuariosRoutes.js";
 import adminImagenesRoutes from "./routes/adminImagenesRoutes.js";
 import passwordRecoveryRoutes from "./routes/passwordRecoveryRoutes.js";
+import stripeRoutes, {
+  webhookStripe,
+} from "./routes/stripeRoutes.js";
 
 // Creamos la aplicación Express.
 const app = express();
+
+// Webhook de Stripe.
+app.post(
+  "/api/stripe/webhook",
+  express.raw({ type: "application/json" }),
+  webhookStripe,
+);
+
+// Permitimos recibir datos JSON desde React.
+app.use(express.json({ limit: "100kb" }));
 
 // Puerto del servidor.
 const PORT = process.env.PORT || 3000;
@@ -59,6 +72,9 @@ app.use("/api/admin/imagenes", adminImagenesRoutes);
 app.use("/api/admin", adminProductosRoutes);
 
 app.use("/api/admin/categorias", adminCategoriasRoutes);
+
+// API de pagos con Stripe.
+app.use("/api/stripe", stripeRoutes);
 
 // Ponemos en funcionamiento el servidor.
 app.listen(PORT, () => {

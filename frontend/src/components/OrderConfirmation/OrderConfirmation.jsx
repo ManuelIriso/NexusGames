@@ -3,8 +3,6 @@ import { CheckCircle2 } from "lucide-react";
 
 import "./OrderConfirmation.css";
 
-// Este componente recibe el pedido que hemos construido
-// y confirmado desde CheckoutPage.
 function OrderConfirmation({ pedido }) {
   // Convertimos los importes a formato de moneda española.
   function formatearPrecio(precio) {
@@ -14,8 +12,15 @@ function OrderConfirmation({ pedido }) {
     });
   }
 
-  // Obtenemos los datos de contacto y envío del pedido.
   const cliente = pedido.cliente;
+
+  const esTransferencia =
+    pedido.metodoPago === "transferencia";
+
+  const pagoConfirmado =
+    pedido.estadoPago === "pagado";
+
+  const referencia = `NG-${String(pedido.id).padStart(5, "0")}`;
 
   return (
     <section className="confirmacion-pedido">
@@ -24,15 +29,31 @@ function OrderConfirmation({ pedido }) {
         <CheckCircle2 size={42} aria-hidden="true" />
 
         <div>
-          <h2>Pedido de demostración confirmado</h2>
-          <p>Has completado correctamente la simulación de compra.</p>
+          <h2>
+            {pagoConfirmado
+              ? "¡Pago confirmado correctamente!"
+              : "¡Pedido registrado correctamente!"}
+          </h2>
+
+          <p>Referencia del pedido: {referencia}</p>
+
+          <p>
+            {pagoConfirmado
+              ? "Has completado correctamente la simulación de compra."
+              : esTransferencia
+                ? "Tu pedido está pendiente de confirmar la transferencia."
+                : "El pago todavía no ha sido verificado."}
+          </p>
         </div>
       </div>
 
       {/* Aclaramos que no se trata de un pedido real */}
       <p className="confirmacion-aviso" role="status">
-        Este pedido es una demostración. No se ha realizado ningún cobro ni se
-        ha registrado una compra real.
+        {pagoConfirmado && !esTransferencia
+          ? "El pago ha sido verificado por Stripe en su entorno de pruebas. No se ha realizado ningún cobro real."
+          : esTransferencia
+            ? "La transferencia bancaria es una simulación académica. No debes realizar ningún ingreso real."
+            : "Este pedido es una demostración. No se ha realizado ningún cobro real."}
       </p>
 
       {/* Información del cliente, envío y pago */}
@@ -44,22 +65,29 @@ function OrderConfirmation({ pedido }) {
           <p>
             {cliente.nombre} {cliente.apellidos}
           </p>
+
           <p>{cliente.email}</p>
 
-          {cliente.telefono && <p>Teléfono: {cliente.telefono}</p>}
+          {cliente.telefono && (
+            <p>Teléfono: {cliente.telefono}</p>
+          )}
 
           <h4>Dirección de envío</h4>
 
-          <p>{cliente.direccion}</p>
+          <p>{cliente.direccion ?? cliente.calle}</p>
 
-          {cliente.direccionAdicional && <p>{cliente.direccionAdicional}</p>}
+          {cliente.direccionAdicional && (
+            <p>{cliente.direccionAdicional}</p>
+          )}
 
           <p>
-            {cliente.codigoPostal} {cliente.localidad}
+            {cliente.codigoPostal}{" "}
+            {cliente.localidad || cliente.ciudad}
           </p>
 
           <p>
-            {cliente.provincia}, {cliente.pais}
+            {cliente.provincia}
+            {cliente.pais ? `, ${cliente.pais}` : ""}
           </p>
         </article>
 
@@ -68,6 +96,7 @@ function OrderConfirmation({ pedido }) {
           <h3>Envío y pago</h3>
 
           <h4>Método de envío</h4>
+
           <p>
             {pedido.tipoEnvio === "estandar"
               ? "Envío estándar"
@@ -75,10 +104,28 @@ function OrderConfirmation({ pedido }) {
           </p>
 
           <h4>Método de pago</h4>
+
           <p>
-            {pedido.metodoPago === "tarjeta"
-              ? "Tarjeta bancaria (simulación)"
-              : "Transferencia bancaria (simulación)"}
+            {esTransferencia
+              ? "Transferencia bancaria (simulación)"
+              : "Tarjeta bancaria mediante Stripe (prueba)"}
+          </p>
+
+          <h4>Estado del pago</h4>
+
+          <p
+            style={{
+              color: pagoConfirmado
+                ? "#4ade80"
+                : "#d9b66f",
+              fontWeight: "bold",
+            }}
+          >
+            {pagoConfirmado
+              ? "Pagado"
+              : pedido.estadoPago === "pendiente"
+                ? "Pendiente de pago"
+                : "No verificado"}
           </p>
 
           {/* Mostramos las notas solamente si existen */}
@@ -97,11 +144,15 @@ function OrderConfirmation({ pedido }) {
 
         <ul className="confirmacion-productos">
           {pedido.productos.map((producto) => (
-            <li key={producto.id} className="confirmacion-producto">
+            <li
+              key={producto.id}
+              className="confirmacion-producto"
+            >
               <img src={producto.imagen} alt="" />
 
               <div className="confirmacion-producto-info">
                 <h4>{producto.nombre}</h4>
+
                 <p>
                   {formatearPrecio(producto.precio)}
                   {" × "}
@@ -110,7 +161,9 @@ function OrderConfirmation({ pedido }) {
               </div>
 
               <strong>
-                {formatearPrecio(producto.precio * producto.cantidad)}
+                {formatearPrecio(
+                  producto.precio * producto.cantidad,
+                )}
               </strong>
             </li>
           ))}
@@ -120,17 +173,26 @@ function OrderConfirmation({ pedido }) {
         <div className="confirmacion-totales">
           <div>
             <span>Subtotal</span>
-            <strong>{formatearPrecio(pedido.subtotal)}</strong>
+
+            <strong>
+              {formatearPrecio(pedido.subtotal)}
+            </strong>
           </div>
 
           <div>
             <span>Gastos de envío</span>
-            <strong>{formatearPrecio(pedido.costeEnvio)}</strong>
+
+            <strong>
+              {formatearPrecio(pedido.costeEnvio)}
+            </strong>
           </div>
 
           <div className="confirmacion-total-final">
             <span>Total del pedido</span>
-            <strong>{formatearPrecio(pedido.total)}</strong>
+
+            <strong>
+              {formatearPrecio(pedido.total)}
+            </strong>
           </div>
         </div>
       </article>

@@ -1,4 +1,3 @@
-
 import { Router } from "express";
 import { createHash } from "node:crypto";
 import pool from "../config/db.js";
@@ -42,7 +41,7 @@ router.use(async (req, res, next) => {
        WHERE s.token_hash = ?
          AND s.expira_en > UTC_TIMESTAMP()
        LIMIT 1`,
-      [tokenHash]
+      [tokenHash],
     );
 
     if (filas.length === 0) {
@@ -79,6 +78,7 @@ router.get("/", async (req, res) => {
          p.id,
          DATE_FORMAT(p.fecha, '%d/%m/%Y %H:%i') AS fecha,
          p.estado,
+         p.estado_pago AS estadoPago,
          p.nombre,
          p.apellidos,
          p.email,
@@ -102,7 +102,7 @@ router.get("/", async (req, res) => {
          ON lp.pedido_id = p.id
        LEFT JOIN productos pr
          ON pr.id = lp.producto_id
-       ORDER BY p.fecha DESC, p.id DESC, lp.id`
+       ORDER BY p.fecha DESC, p.id DESC, lp.id`,
     );
 
     const pedidos = new Map();
@@ -113,6 +113,7 @@ router.get("/", async (req, res) => {
           id: fila.id,
           fecha: fila.fecha,
           estado: fila.estado,
+          estadoPago: fila.estadoPago,
 
           cliente: {
             nombre: fila.nombre,
@@ -188,11 +189,11 @@ router.patch("/:id/estado", async (req, res) => {
     await conexion.beginTransaction();
 
     const [filas] = await conexion.execute(
-      `SELECT id, estado
+      `SELECT id, estado, estado_pago, metodo_pago
        FROM pedidos
        WHERE id = ?
        FOR UPDATE`,
-      [id]
+      [id],
     );
 
     if (filas.length === 0) {
@@ -203,12 +204,13 @@ router.patch("/:id/estado", async (req, res) => {
       });
     }
 
+    const pedido = filas[0];
+
     const estadoAnterior = String(
-      filas[0].estado
+      pedido.estado,
     ).toLowerCase();
 
     // No permitimos reactivar pedidos cancelados.
-    // Evitamos descontar el inventario dos veces.
     if (
       estadoAnterior === "cancelado" &&
       estado !== "cancelado"
@@ -217,6 +219,21 @@ router.patch("/:id/estado", async (req, res) => {
 
       return res.status(409).json({
         error: "No se puede reactivar un pedido cancelado.",
+      });
+    }
+
+    // No tramitamos transferencias pendientes de pago.
+    if (
+      pedido.metodo_pago === "transferencia" &&
+      pedido.estado_pago !== "pagado" &&
+      ["en preparación", "enviado", "entregado"].includes(estado) &&
+      estado !== estadoAnterior
+    ) {
+      await conexion.rollback();
+
+      return res.status(409).json({
+        error:
+          "Debes confirmar la transferencia antes de tramitar el pedido.",
       });
     }
 
@@ -231,7 +248,7 @@ router.patch("/:id/estado", async (req, res) => {
          FROM lineas_pedido
          WHERE pedido_id = ?
          ORDER BY producto_id`,
-        [id]
+        [id],
       );
 
       for (const linea of lineas) {
@@ -239,7 +256,7 @@ router.patch("/:id/estado", async (req, res) => {
           `UPDATE productos
            SET stock = stock + ?
            WHERE id = ?`,
-          [linea.cantidad, linea.producto_id]
+          [linea.cantidad, linea.producto_id],
         );
       }
     }
@@ -248,7 +265,7 @@ router.patch("/:id/estado", async (req, res) => {
       `UPDATE pedidos
        SET estado = ?
        WHERE id = ?`,
-      [estado, id]
+      [estado, id],
     );
 
     await conexion.commit();
@@ -267,18 +284,142 @@ router.patch("/:id/estado", async (req, res) => {
       } catch (errorRollback) {
         console.error(
           "Error al revertir el cambio:",
-          errorRollback
+          errorRollback,
         );
       }
     }
 
     console.error(
       "Error al actualizar el pedido:",
-      error
+      error,
     );
 
     return res.status(500).json({
       error: "No se pudo actualizar el estado.",
+    });
+  } finally {
+    if (conexion) conexion.release();
+  }
+});
+
+// ==============================================
+// PATCH /api/admin/pedidos/:id/confirmar-pago
+// Confirmar una transferencia bancaria simulada
+// ==============================================
+
+router.patch("/:id/confirmar-pago", async (req, res) => {
+  const id = Number(req.params.id);
+
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    return res.status(400).json({
+      error: "El identificador del pedido no es válido.",
+    });
+  }
+
+  let conexion;
+
+  try {
+    conexion = await pool.getConnection();
+
+    await conexion.beginTransaction();
+
+    const [filas] = await conexion.execute(
+      `SELECT id, estado, estado_pago, metodo_pago
+       FROM pedidos
+       WHERE id = ?
+       FOR UPDATE`,
+      [id],
+    );
+
+    if (filas.length === 0) {
+      await conexion.rollback();
+
+      return res.status(404).json({
+        error: "El pedido no existe.",
+      });
+    }
+
+    const pedido = filas[0];
+
+    // Solo se pueden confirmar transferencias.
+    // Los pagos con tarjeta los verifica Stripe.
+    if (pedido.metodo_pago !== "transferencia") {
+      await conexion.rollback();
+
+      return res.status(409).json({
+        error:
+          "Solo se pueden confirmar transferencias bancarias.",
+      });
+    }
+
+    // Impedimos confirmar pedidos cancelados.
+    if (pedido.estado === "cancelado") {
+      await conexion.rollback();
+
+      return res.status(409).json({
+        error:
+          "No se puede confirmar el pago de un pedido cancelado.",
+      });
+    }
+
+    // Si ya está pagado, no repetimos la operación.
+    if (pedido.estado_pago === "pagado") {
+      await conexion.commit();
+
+      return res.json({
+        mensaje: "El pago ya estaba confirmado.",
+        pedido: {
+          id,
+          estadoPago: "pagado",
+        },
+      });
+    }
+
+    if (pedido.estado_pago !== "pendiente") {
+      await conexion.rollback();
+
+      return res.status(409).json({
+        error: "El estado del pago no permite su confirmación.",
+      });
+    }
+
+    // Actualizamos exclusivamente el estado del pago.
+    await conexion.execute(
+      `UPDATE pedidos
+       SET estado_pago = 'pagado'
+       WHERE id = ?`,
+      [id],
+    );
+
+    await conexion.commit();
+
+    return res.json({
+      mensaje:
+        "Transferencia bancaria simulada confirmada correctamente.",
+      pedido: {
+        id,
+        estadoPago: "pagado",
+      },
+    });
+  } catch (error) {
+    if (conexion) {
+      try {
+        await conexion.rollback();
+      } catch (errorRollback) {
+        console.error(
+          "Error al revertir el pago:",
+          errorRollback,
+        );
+      }
+    }
+
+    console.error(
+      "Error al confirmar la transferencia:",
+      error,
+    );
+
+    return res.status(500).json({
+      error: "No se pudo confirmar la transferencia.",
     });
   } finally {
     if (conexion) conexion.release();

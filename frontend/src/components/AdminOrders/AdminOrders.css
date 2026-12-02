@@ -1,4 +1,3 @@
-
 /* =========================================
    ADMINISTRACIÓN DE PEDIDOS
    ========================================= */
@@ -9,6 +8,7 @@
 }
 
 /* Cabecera */
+
 .admin-pedidos-cabecera {
   display: flex;
   justify-content: space-between;
@@ -52,6 +52,7 @@
 }
 
 /* Mensajes */
+
 .admin-pedidos-error,
 .admin-pedidos-exito {
   padding: 12px 16px;
@@ -73,6 +74,7 @@
 }
 
 /* Sin pedidos */
+
 .admin-pedidos-vacio {
   display: flex;
   flex-direction: column;
@@ -94,6 +96,7 @@
 }
 
 /* Listado */
+
 .admin-pedidos-lista {
   display: flex;
   flex-direction: column;
@@ -153,7 +156,130 @@
   font-weight: 700;
 }
 
-/* Acciones */
+/* =========================================
+   INFORMACIÓN DEL PAGO
+   ========================================= */
+
+.admin-pedido-pago {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px;
+  background: #101b2c;
+  border: 1px solid #40516a;
+  border-radius: 10px;
+  padding: 18px;
+  margin-top: 20px;
+}
+
+.admin-pedido-pago-metodo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1 1 180px;
+}
+
+.admin-pedido-pago-metodo > svg {
+  color: #d9b66f;
+  flex-shrink: 0;
+}
+
+.admin-pedido-pago-metodo > div {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.admin-pedido-pago-metodo > div > span,
+.admin-pedido-pago-situacion > span:first-child {
+  color: #cbd5e1;
+  font-size: 0.85rem;
+}
+
+.admin-pedido-pago-metodo strong {
+  color: #f5f5f5;
+  font-size: 0.95rem;
+}
+
+.admin-pedido-pago-situacion {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  flex: 1 1 150px;
+}
+
+/* Indicadores del estado del pago */
+
+.admin-pago-estado {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border: 1px solid #77869a;
+  border-radius: 20px;
+  color: #cbd5e1;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.admin-pago-estado--pagado {
+  color: #89e0ac;
+  background: #1b3934;
+  border-color: #3e8b63;
+}
+
+.admin-pago-estado--pendiente {
+  color: #d9b66f;
+  background: rgba(217, 182, 111, 0.1);
+  border-color: #d9b66f;
+}
+
+.admin-pago-estado--no_verificado {
+  color: #b6c1d0;
+  background: #344052;
+  border-color: #77869a;
+}
+
+/* Botón de confirmación de transferencia */
+
+.admin-pedido-confirmar-pago {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 10px 15px;
+  border: 1px solid #3e8b63;
+  border-radius: 8px;
+  background: #1b3934;
+  color: #89e0ac;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.admin-pedido-confirmar-pago:hover:not(:disabled) {
+  background: #285447;
+  border-color: #89e0ac;
+}
+
+.admin-pedido-aviso-pago {
+  color: #d9b66f;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  margin: 12px 0 0;
+}
+
+/* =========================================
+   ACCIONES DEL PEDIDO
+   ========================================= */
+
 .admin-pedido-acciones {
   display: flex;
   align-items: flex-end;
@@ -229,6 +355,7 @@
 }
 
 /* Detalles del pedido */
+
 .admin-pedido-detalles {
   border-top: 1px solid #40516a;
   margin-top: 22px;
@@ -290,7 +417,10 @@
   overflow-wrap: anywhere;
 }
 
-/* Diseño responsive */
+/* =========================================
+   DISEÑO RESPONSIVE
+   ========================================= */
+
 @media (max-width: 750px) {
   .admin-pedido-tarjeta {
     padding: 16px;
@@ -308,5 +438,30 @@
   .admin-pedido-datos {
     grid-template-columns: 1fr;
     gap: 18px;
+  }
+
+  .admin-pedido-pago {
+    gap: 15px;
+    padding: 15px;
+  }
+
+  .admin-pedido-confirmar-pago {
+    flex-grow: 1;
+  }
+}
+
+@media (max-width: 480px) {
+  .admin-pedido-pago {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .admin-pedido-pago-metodo,
+  .admin-pedido-pago-situacion {
+    flex: initial;
+  }
+
+  .admin-pedido-confirmar-pago {
+    width: 100%;
   }
 }

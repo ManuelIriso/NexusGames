@@ -1,10 +1,12 @@
-
 import { useEffect, useState } from "react";
 import {
   ClipboardList,
   RefreshCw,
   ChevronDown,
   ChevronUp,
+  CheckCircle2,
+  Landmark,
+  CreditCard,
 } from "lucide-react";
 
 import "./AdminOrders.css";
@@ -16,6 +18,13 @@ const ESTADOS = [
   "enviado",
   "entregado",
   "cancelado",
+];
+
+// Estados que requieren confirmar la transferencia.
+const ESTADOS_TRAMITACION = [
+  "en preparación",
+  "enviado",
+  "entregado",
 ];
 
 // Mostrar importes con formato español.
@@ -39,7 +48,28 @@ function nombreEstado(estado) {
   return nombres[estado] || estado;
 }
 
-// Consultar pedidos reales desde Express.
+// Mostrar el estado del pago.
+function nombreEstadoPago(estadoPago) {
+  const nombres = {
+    pendiente: "Pendiente de pago",
+    pagado: "Pagado",
+    no_verificado: "No verificado",
+  };
+
+  return nombres[estadoPago] || "No verificado";
+}
+
+// Mostrar el método de pago.
+function nombreMetodoPago(metodoPago) {
+  const nombres = {
+    tarjeta: "Tarjeta bancaria",
+    transferencia: "Transferencia bancaria",
+  };
+
+  return nombres[metodoPago] || "No disponible";
+}
+
+// Consultar pedidos desde Express.
 async function consultarPedidos(signal) {
   const respuesta = await fetch("/api/admin/pedidos", {
     credentials: "include",
@@ -50,7 +80,7 @@ async function consultarPedidos(signal) {
 
   if (!respuesta.ok) {
     throw new Error(
-      datos?.error || "No se pudieron consultar los pedidos."
+      datos?.error || "No se pudieron consultar los pedidos.",
     );
   }
 
@@ -68,16 +98,31 @@ function AdminOrders() {
   const [mensaje, setMensaje] = useState("");
 
   const [pedidoExpandido, setPedidoExpandido] = useState(null);
-  const [estadosSeleccionados, setEstadosSeleccionados] = useState({});
+
+  const [estadosSeleccionados, setEstadosSeleccionados] =
+    useState({});
+
   const [guardandoId, setGuardandoId] = useState(null);
 
-  // Cargamos los pedidos al entrar en esta sección.
+  // NUEVO: controlamos la confirmación de transferencias.
+  const [confirmandoPagoId, setConfirmandoPagoId] =
+    useState(null);
+
+  const operacionEnCurso =
+    guardandoId !== null || confirmandoPagoId !== null;
+
+  // ==============================================
+  // CARGAR PEDIDOS
+  // ==============================================
+
   useEffect(() => {
     const controlador = new AbortController();
 
     async function cargarPedidos() {
       try {
-        const datos = await consultarPedidos(controlador.signal);
+        const datos = await consultarPedidos(
+          controlador.signal,
+        );
 
         if (!controlador.signal.aborted) {
           setPedidos(datos);
@@ -98,8 +143,13 @@ function AdminOrders() {
     return () => controlador.abort();
   }, []);
 
-  // Botón para actualizar manualmente el listado.
+  // ==============================================
+  // ACTUALIZAR EL LISTADO
+  // ==============================================
+
   async function actualizarPedidos() {
+    if (operacionEnCurso) return;
+
     setCargando(true);
     setError("");
     setMensaje("");
@@ -116,8 +166,13 @@ function AdminOrders() {
     }
   }
 
-  // Guardar un nuevo estado en MySQL.
+  // ==============================================
+  // GUARDAR EL ESTADO DE UN PEDIDO
+  // ==============================================
+
   async function guardarEstado(pedido) {
+    if (operacionEnCurso) return;
+
     const nuevoEstado =
       estadosSeleccionados[pedido.id] ?? pedido.estado;
 
@@ -125,11 +180,34 @@ function AdminOrders() {
       return;
     }
 
-    // Una cancelación devuelve las existencias al inventario.
+    // Impedimos tramitar transferencias no confirmadas.
+    if (
+      pedido.metodoPago === "transferencia" &&
+      pedido.estadoPago !== "pagado" &&
+      ESTADOS_TRAMITACION.includes(nuevoEstado)
+    ) {
+      setError(
+        "Debes confirmar la transferencia antes de tramitar el pedido.",
+      );
+
+      return;
+    }
+
+    // Una cancelación devuelve las existencias.
     if (nuevoEstado === "cancelado") {
+      const referencia =
+        `NG-${String(pedido.id).padStart(5, "0")}`;
+
+      const avisoPago =
+        pedido.estadoPago === "pagado"
+          ? "\n\nATENCIÓN: El pedido está pagado. " +
+            "La cancelación no realiza un reembolso automático."
+          : "";
+
       const confirmado = window.confirm(
-        `¿Quieres cancelar el pedido NG-${String(pedido.id).padStart(5, "0")}?\n\n` +
-        "Se devolverán sus unidades al inventario."
+        `¿Quieres cancelar el pedido ${referencia}?\n\n` +
+          "Se devolverán sus unidades al inventario." +
+          avisoPago,
       );
 
       if (!confirmado) {
@@ -153,24 +231,27 @@ function AdminOrders() {
           body: JSON.stringify({
             estado: nuevoEstado,
           }),
-        }
+        },
       );
 
       const datos = await respuesta.json().catch(() => null);
 
       if (!respuesta.ok) {
         throw new Error(
-          datos?.error || "No se pudo actualizar el pedido."
+          datos?.error || "No se pudo actualizar el pedido.",
         );
       }
 
-      // Actualizamos la pantalla sin recargar la página.
+      // Actualizamos la pantalla sin recargar.
       setPedidos((anteriores) =>
         anteriores.map((item) =>
           item.id === pedido.id
-            ? { ...item, estado: nuevoEstado }
-            : item
-        )
+            ? {
+                ...item,
+                estado: datos?.pedido?.estado ?? nuevoEstado,
+              }
+            : item,
+        ),
       );
 
       setEstadosSeleccionados((anteriores) => {
@@ -180,7 +261,7 @@ function AdminOrders() {
       });
 
       setMensaje(
-        `Estado del pedido NG-${String(pedido.id).padStart(5, "0")} actualizado correctamente.`
+        `Estado del pedido NG-${String(pedido.id).padStart(5, "0")} actualizado correctamente.`,
       );
     } catch (errorActualizacion) {
       setError(errorActualizacion.message);
@@ -188,6 +269,87 @@ function AdminOrders() {
       setGuardandoId(null);
     }
   }
+
+  // ==============================================
+  // CONFIRMAR TRANSFERENCIA BANCARIA
+  // ==============================================
+
+  async function confirmarTransferencia(pedido) {
+    if (operacionEnCurso) return;
+
+    if (
+      pedido.metodoPago !== "transferencia" ||
+      pedido.estadoPago !== "pendiente" ||
+      pedido.estado === "cancelado"
+    ) {
+      return;
+    }
+
+    const referencia =
+      `NG-${String(pedido.id).padStart(5, "0")}`;
+
+    const confirmado = window.confirm(
+      `¿Quieres confirmar la transferencia del pedido ${referencia}?\n\n` +
+        `Importe: ${formatearPrecio(pedido.total)}\n\n` +
+        "Esta operación es una simulación académica. " +
+        "El pedido quedará marcado como pagado.",
+    );
+
+    if (!confirmado) return;
+
+    setConfirmandoPagoId(pedido.id);
+    setError("");
+    setMensaje("");
+
+    try {
+      const respuesta = await fetch(
+        `/api/admin/pedidos/${pedido.id}/confirmar-pago`,
+        {
+          method: "PATCH",
+          credentials: "include",
+        },
+      );
+
+      const datos = await respuesta.json().catch(() => null);
+
+      if (!respuesta.ok) {
+        throw new Error(
+          datos?.error ||
+            "No se pudo confirmar la transferencia.",
+        );
+      }
+
+      if (datos?.pedido?.estadoPago !== "pagado") {
+        throw new Error(
+          "El servidor no ha confirmado el estado del pago.",
+        );
+      }
+
+      // Actualizamos únicamente el estado del pago.
+      setPedidos((anteriores) =>
+        anteriores.map((item) =>
+          item.id === pedido.id
+            ? {
+                ...item,
+                estadoPago: datos.pedido.estadoPago,
+              }
+            : item,
+        ),
+      );
+
+      setMensaje(
+        `Transferencia del pedido ${referencia} confirmada correctamente.`,
+      );
+    } catch (errorPago) {
+      setError(errorPago.message);
+    } finally {
+      setConfirmandoPagoId(null);
+    }
+  }
+
+  // ==============================================
+  // INTERFAZ
+  // ==============================================
 
   return (
     <div className="admin-pedidos">
@@ -200,7 +362,8 @@ function AdminOrders() {
           </h3>
 
           <p>
-            Consulta las compras realizadas y gestiona su estado.
+            Consulta las compras realizadas y gestiona
+            el estado de los pedidos y sus pagos.
           </p>
         </div>
 
@@ -208,7 +371,7 @@ function AdminOrders() {
           type="button"
           className="admin-pedidos-actualizar"
           onClick={actualizarPedidos}
-          disabled={cargando || guardandoId !== null}
+          disabled={cargando || operacionEnCurso}
         >
           <RefreshCw size={17} aria-hidden="true" />
           Actualizar
@@ -216,6 +379,7 @@ function AdminOrders() {
       </div>
 
       {/* Avisos */}
+
       {error && (
         <p className="admin-pedidos-error" role="alert">
           {error}
@@ -233,7 +397,9 @@ function AdminOrders() {
       ) : pedidos.length === 0 && !error ? (
         <div className="admin-pedidos-vacio">
           <ShoppingBagIcon />
+
           <h3>Todavía no hay pedidos</h3>
+
           <p>
             Los pedidos que se realicen en Nexus Games
             aparecerán aquí automáticamente.
@@ -242,14 +408,33 @@ function AdminOrders() {
       ) : (
         <div className="admin-pedidos-lista">
           {pedidos.map((pedido) => {
-            const expandido = pedidoExpandido === pedido.id;
+            const expandido =
+              pedidoExpandido === pedido.id;
 
             const estadoElegido =
               estadosSeleccionados[pedido.id] ??
               pedido.estado;
 
-            const estaGuardando = guardandoId === pedido.id;
-            const estaCancelado = pedido.estado === "cancelado";
+            const estaGuardando =
+              guardandoId === pedido.id;
+
+            const estaConfirmando =
+              confirmandoPagoId === pedido.id;
+
+            const estaCancelado =
+              pedido.estado === "cancelado";
+
+            const esTransferencia =
+              pedido.metodoPago === "transferencia";
+
+            const transferenciaSinConfirmar =
+              esTransferencia &&
+              pedido.estadoPago !== "pagado";
+
+            const puedeConfirmarPago =
+              esTransferencia &&
+              pedido.estadoPago === "pendiente" &&
+              !estaCancelado;
 
             return (
               <article
@@ -259,7 +444,8 @@ function AdminOrders() {
                 <div className="admin-pedido-resumen">
                   <div className="admin-pedido-principal">
                     <h4>
-                      Pedido NG-{String(pedido.id).padStart(5, "0")}
+                      Pedido NG-
+                      {String(pedido.id).padStart(5, "0")}
                     </h4>
 
                     <p>{pedido.fecha}</p>
@@ -277,6 +463,7 @@ function AdminOrders() {
 
                   <div className="admin-pedido-importe">
                     <span>Total</span>
+
                     <strong>
                       {formatearPrecio(pedido.total)}
                     </strong>
@@ -287,7 +474,86 @@ function AdminOrders() {
                   </div>
                 </div>
 
-                {/* Gestión del estado */}
+                {/* INFORMACIÓN DEL PAGO */}
+
+                <div className="admin-pedido-pago">
+                  <div className="admin-pedido-pago-metodo">
+                    {esTransferencia ? (
+                      <Landmark
+                        size={25}
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <CreditCard
+                        size={25}
+                        aria-hidden="true"
+                      />
+                    )}
+
+                    <div>
+                      <span>Método de pago</span>
+
+                      <strong>
+                        {nombreMetodoPago(pedido.metodoPago)}
+                      </strong>
+                    </div>
+                  </div>
+
+                  <div className="admin-pedido-pago-situacion">
+                    <span>Estado del pago</span>
+
+                    <span
+                      className={
+                        `admin-pago-estado ` +
+                        `admin-pago-estado--${
+                          pedido.estadoPago || "no_verificado"
+                        }`
+                      }
+                    >
+                      {pedido.estadoPago === "pagado" && (
+                        <CheckCircle2
+                          size={16}
+                          aria-hidden="true"
+                        />
+                      )}
+
+                      {nombreEstadoPago(pedido.estadoPago)}
+                    </span>
+                  </div>
+
+                  {puedeConfirmarPago && (
+                    <button
+                      type="button"
+                      className="admin-pedido-confirmar-pago"
+                      onClick={() =>
+                        confirmarTransferencia(pedido)
+                      }
+                      disabled={operacionEnCurso}
+                    >
+                      <CheckCircle2
+                        size={18}
+                        aria-hidden="true"
+                      />
+
+                      {estaConfirmando
+                        ? "Confirmando..."
+                        : "Confirmar transferencia"}
+                    </button>
+                  )}
+                </div>
+
+                {/* AVISO DE TRANSFERENCIA PENDIENTE */}
+
+                {transferenciaSinConfirmar &&
+                  !estaCancelado && (
+                    <p className="admin-pedido-aviso-pago">
+                      Debes confirmar la transferencia antes
+                      de preparar o enviar este pedido.
+                    </p>
+                  )}
+
+                {/* GESTIÓN DEL ESTADO DEL PEDIDO */}
+
                 <div className="admin-pedido-acciones">
                   <div className="admin-pedido-selector">
                     <label htmlFor={`estado-pedido-${pedido.id}`}>
@@ -302,15 +568,23 @@ function AdminOrders() {
                           (anteriores) => ({
                             ...anteriores,
                             [pedido.id]: evento.target.value,
-                          })
+                          }),
                         )
                       }
                       disabled={
-                        estaCancelado || guardandoId !== null
+                        estaCancelado || operacionEnCurso
                       }
                     >
                       {ESTADOS.map((estado) => (
-                        <option key={estado} value={estado}>
+                        <option
+                          key={estado}
+                          value={estado}
+                          disabled={
+                            transferenciaSinConfirmar &&
+                            ESTADOS_TRAMITACION.includes(estado) &&
+                            estado !== pedido.estado
+                          }
+                        >
                           {nombreEstado(estado)}
                         </option>
                       ))}
@@ -323,8 +597,12 @@ function AdminOrders() {
                     onClick={() => guardarEstado(pedido)}
                     disabled={
                       estaCancelado ||
-                      guardandoId !== null ||
-                      estadoElegido === pedido.estado
+                      operacionEnCurso ||
+                      estadoElegido === pedido.estado ||
+                      (
+                        transferenciaSinConfirmar &&
+                        ESTADOS_TRAMITACION.includes(estadoElegido)
+                      )
                     }
                   >
                     {estaGuardando
@@ -339,7 +617,7 @@ function AdminOrders() {
                     aria-controls={`detalle-pedido-${pedido.id}`}
                     onClick={() =>
                       setPedidoExpandido(
-                        expandido ? null : pedido.id
+                        expandido ? null : pedido.id,
                       )
                     }
                   >
@@ -355,7 +633,8 @@ function AdminOrders() {
                   </button>
                 </div>
 
-                {/* Información completa del pedido */}
+                {/* INFORMACIÓN COMPLETA DEL PEDIDO */}
+
                 {expandido && (
                   <div
                     id={`detalle-pedido-${pedido.id}`}
@@ -376,7 +655,7 @@ function AdminOrders() {
 
                           <span>
                             {formatearPrecio(
-                              producto.precio * producto.cantidad
+                              producto.precio * producto.cantidad,
                             )}
                           </span>
                         </li>
@@ -435,11 +714,22 @@ function AdminOrders() {
                         <h4>Información de compra</h4>
 
                         <p>
-                          Envío: {pedido.tipoEnvio}
+                          Envío:{" "}
+                          {pedido.tipoEnvio === "estandar"
+                            ? "Estándar"
+                            : pedido.tipoEnvio === "express"
+                              ? "Exprés"
+                              : pedido.tipoEnvio}
                         </p>
 
                         <p>
-                          Pago: {pedido.metodoPago}
+                          Método de pago:{" "}
+                          {nombreMetodoPago(pedido.metodoPago)}
+                        </p>
+
+                        <p>
+                          Estado del pago:{" "}
+                          {nombreEstadoPago(pedido.estadoPago)}
                         </p>
 
                         <p>
@@ -447,7 +737,8 @@ function AdminOrders() {
                         </p>
 
                         <p>
-                          Estado: {nombreEstado(pedido.estado)}
+                          Estado del pedido:{" "}
+                          {nombreEstado(pedido.estado)}
                         </p>
                       </div>
                     </div>
