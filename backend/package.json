@@ -19,6 +19,6 @@
     "google-auth-library": "^11.3.4",
     "multer": "^2.5.0",
     "mysql2": "^3.24.6",
-    "nodemailer": "^10.6.1"
+    "nodemailer": "^10.6.2"
   }
 }

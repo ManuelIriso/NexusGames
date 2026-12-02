@@ -13,6 +13,7 @@ import adminPedidosRoutes from "./routes/adminPedidosRoutes.js";
 import adminCategoriasRoutes from "./routes/adminCategoriesRoutes.js";
 import adminUsuariosRoutes from "./routes/adminUsuariosRoutes.js";
 import adminImagenesRoutes from "./routes/adminImagenesRoutes.js";
+import passwordRecoveryRoutes from "./routes/passwordRecoveryRoutes.js";
 
 // Creamos la aplicación Express.
 const app = express();
@@ -41,6 +42,8 @@ app.use("/api/pedidos", pedidosRoutes);
 
 // API de autenticación de usuarios.
 app.use("/api/auth", authRoutes);
+
+app.use("/api/auth", passwordRecoveryRoutes);
 
 // API de direcciones del usuario autenticado.
 app.use("/api/direcciones", direccionesRoutes);
