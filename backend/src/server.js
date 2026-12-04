@@ -14,9 +14,9 @@ import adminCategoriasRoutes from "./routes/adminCategoriesRoutes.js";
 import adminUsuariosRoutes from "./routes/adminUsuariosRoutes.js";
 import adminImagenesRoutes from "./routes/adminImagenesRoutes.js";
 import passwordRecoveryRoutes from "./routes/passwordRecoveryRoutes.js";
-import stripeRoutes, {
-  webhookStripe,
-} from "./routes/stripeRoutes.js";
+import stripeRoutes, { webhookStripe } from "./routes/stripeRoutes.js";
+
+import chatRoutes from "./routes/chatRoutes.js";
 
 // Creamos la aplicación Express.
 const app = express();
@@ -75,6 +75,8 @@ app.use("/api/admin/categorias", adminCategoriasRoutes);
 
 // API de pagos con Stripe.
 app.use("/api/stripe", stripeRoutes);
+
+app.use("/api/chat", chatRoutes);
 
 // Ponemos en funcionamiento el servidor.
 app.listen(PORT, () => {

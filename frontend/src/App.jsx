@@ -39,6 +39,8 @@ import {
 
 import { agruparProductos } from "./utils/carritoUtils";
 
+import ChatAssistant from "./components/ChatAssistant/ChatAssistant";
+
 function App() {
   const navigate = useNavigate();
   // Obtenemos la ruta actual de la aplicación.
@@ -456,6 +458,7 @@ function App() {
       </main>
 
       <Footer />
+      <ChatAssistant />
     </>
   );
 }
