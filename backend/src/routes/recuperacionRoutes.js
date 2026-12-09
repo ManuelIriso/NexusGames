@@ -1,3 +1,5 @@
+/* Router alternativo de recuperación conservado en el proyecto. El flujo que usa React se atiende en passwordRecoveryRoutes.js. */
+
 // Implementación alternativa de recuperación. server.js registra primero
 // passwordRecoveryRoutes, cuyos manejadores responden a estas mismas rutas.
 import "dotenv/config";
@@ -76,6 +78,7 @@ function remitente() {
 // Enviamos un enlace temporal al correo del usuario.
 // ====================================================
 
+// Busca la cuenta y sustituye los registros anteriores de recuperación en una transacción. Después intenta enviar el enlace.
 router.post("/solicitar-recuperacion", limitarSolicitudes, async (req, res) => {
   const email = req.body?.email;
 
@@ -245,6 +248,7 @@ router.post(
 
     try {
       conexion = await pool.getConnection();
+      // El cambio de contraseña, el consumo de enlaces y la revocación de sesiones se confirman juntos.
       await conexion.beginTransaction();
 
       // Bloqueamos el token para impedir usos simultáneos.

@@ -1,3 +1,5 @@
+/* Lanzador flotante, panel de conversación, burbujas, indicador de espera y formulario de envío. */
+
 /* CONTENEDOR GENERAL */
 
 .nexus-chat {
@@ -56,6 +58,7 @@
   animation: nexusChatEntrada 0.3s ease;
 }
 
+/* Entrada animada del panel. */
 @keyframes nexusChatEntrada {
   from {
     opacity: 0;
@@ -187,6 +190,7 @@
   animation-delay: 0.4s;
 }
 
+/* Animación de los puntos mientras llega la respuesta. */
 @keyframes nexusChatPuntos {
   0%,
   60%,
@@ -296,6 +300,7 @@
 
 /* DISEÑO RESPONSIVE */
 
+/* Adaptaciones para pantallas estrechas. */
 @media (max-width: 600px) {
   .nexus-chat {
     right: 15px;
@@ -315,6 +320,7 @@
   }
 }
 
+/* Reduce el movimiento cuando el usuario lo prefiere. */
 @media (prefers-reduced-motion: reduce) {
   .nexus-chat-ventana,
   .nexus-chat-escribiendo span {

@@ -1,3 +1,5 @@
+/* Cabecera compartida por App. Recibe el contador y las acciones del carrito y consulta la sesión para mostrar los accesos de cuenta. */
+
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { UserRound, ShoppingCart, ShieldCheck } from "lucide-react";
@@ -15,6 +17,7 @@ function Header({ cantidadCarrito, carritoAbierto, onToggleCarrito }) {
 
   // Consultamos la sesión al cargar la web
   // y cuando cambiamos de página.
+  // GET /api/auth/me utiliza la cookie. La respuesta determina qué enlaces de usuario se presentan al navegar.
   useEffect(() => {
     const controlador = new AbortController();
 

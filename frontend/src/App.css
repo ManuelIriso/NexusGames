@@ -1,3 +1,5 @@
+/* Estructura general de la aplicación y capa que oscurece la página al abrir el carrito. */
+
 main {
   flex: 1;
   width: 100%;
@@ -7,6 +9,7 @@ main {
 }
 
 /* Fondo oscurecido */
+/* Capa del carrito. La clase visible controla su aparición. */
 .carrito-overlay {
   position: fixed;
   inset: 0;

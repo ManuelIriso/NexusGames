@@ -1,3 +1,5 @@
+/* Libreta privada de direcciones bajo /api/direcciones. ProfileAddress permite editarla y CheckoutPage utiliza sus datos para preparar la entrega. */
+
 import { Router } from "express";
 import { createHash } from "node:crypto";
 import pool from "../config/db.js";
@@ -26,6 +28,7 @@ function responderError(res, error) {
 }
 
 // Validación de los campos del formulario.
+// Normaliza los datos del formulario y aplica los requisitos también a clientes que llamen directamente a la API.
 function validarDireccion(body) {
   const limites = {
     alias: 100,
@@ -75,6 +78,7 @@ function validarId(id) {
 }
 
 // Ejecutamos operaciones que requieren una transacción.
+// Ejecuta la operación con una conexión compartida por sus consultas. Confirma los cambios juntos, revierte en caso de error y devuelve la conexión al pool.
 async function ejecutarTransaccion(operacion) {
   const conexion = await pool.getConnection();
 
@@ -99,6 +103,7 @@ async function ejecutarTransaccion(operacion) {
 // Comprobamos la sesión antes de cualquier operación.
 // =====================================================
 
+// Convierte una cookie de sesión vigente en el identificador de usuario que delimita las consultas a direcciones.
 router.use(async (req, res, next) => {
   const token = req.cookies?.[NOMBRE_COOKIE];
 
@@ -175,6 +180,7 @@ router.get("/", async (req, res) => {
 // Añadir una nueva dirección.
 // =====================================================
 
+// Bloquea al titular en usuarios mientras comprueba si esta es su primera dirección y la inserta.
 router.post("/", async (req, res) => {
   try {
     const datos = validarDireccion(req.body);
@@ -275,6 +281,7 @@ router.put("/:id", async (req, res) => {
 // Seleccionar la dirección principal.
 // =====================================================
 
+// Cambia la dirección predeterminada en dos actualizaciones de direcciones dentro de una única transacción.
 router.patch("/:id/predeterminada", async (req, res) => {
   try {
     const id = validarId(req.params.id);
@@ -326,6 +333,7 @@ router.patch("/:id/predeterminada", async (req, res) => {
 // Eliminar una dirección del usuario.
 // =====================================================
 
+// Elimina una dirección del titular. Si era la predeterminada, busca una sustituta y la marca en la misma transacción.
 router.delete("/:id", async (req, res) => {
   try {
     const id = validarId(req.params.id);

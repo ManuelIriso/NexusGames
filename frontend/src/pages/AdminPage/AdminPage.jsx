@@ -1,3 +1,5 @@
+/* Organiza las secciones de administración. La selección de la interfaz determina qué componente de gestión se muestra. */
+
 import { useState } from "react";
 import { Link } from "react-router";
 import AdminProducts from "../../components/AdminProducts/AdminProducts";

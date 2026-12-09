@@ -1,3 +1,5 @@
+/* Listado administrativo y detalle de pedidos, con controles y distintivos para los estados. */
+
 /* =========================================
    ADMINISTRACIÓN DE PEDIDOS
    ========================================= */
@@ -421,6 +423,7 @@
    DISEÑO RESPONSIVE
    ========================================= */
 
+/* Adaptaciones para pantallas estrechas. */
 @media (max-width: 750px) {
   .admin-pedido-tarjeta {
     padding: 16px;

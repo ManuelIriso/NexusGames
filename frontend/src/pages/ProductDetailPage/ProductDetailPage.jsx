@@ -1,3 +1,5 @@
+/* Resuelve la ficha solicitada usando el identificador de la ruta y los productos recibidos de App. La acción de compra se delega al carrito compartido. */
+
 import { Link, useParams } from "react-router";
 import { CircleCheck, CircleX } from "lucide-react";
 import "./ProductDetailPage.css";

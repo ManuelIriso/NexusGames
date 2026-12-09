@@ -1,3 +1,5 @@
+/* Campos de contacto y entrega. Flexbox dispone etiquetas, entradas y ayudas; los estados de validación acompañan al campo. */
+
 .checkout-formulario {
   display: flex;
   flex-direction: column;

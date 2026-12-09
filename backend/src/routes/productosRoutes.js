@@ -1,9 +1,12 @@
+/* API del catálogo público. App.jsx consume GET /api/productos para alimentar fichas, filtros y controles del carrito. */
+
 import { Router } from "express";
 import pool from "../config/db.js";
 
 const router = Router();
 
 // Obtener todos los productos activos.
+// El listado combina productos activos con su categoría para que React pueda filtrar y presentar disponibilidad.
 router.get("/", async (req, res) => {
   try {
     const [productos] = await pool.execute(`
@@ -33,6 +36,7 @@ router.get("/", async (req, res) => {
 });
 
 // Obtener un producto por su ID.
+// El detalle consulta un producto activo por identificador mediante un parámetro SQL.
 router.get("/:id", async (req, res) => {
   const id = Number(req.params.id);
 

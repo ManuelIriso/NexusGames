@@ -1,3 +1,5 @@
+/* Tarjeta de registro, controles de datos y estados del formulario. */
+
 /* Contenedor principal de la página de registro */
 .registro-pagina {
   display: flex;
@@ -157,6 +159,7 @@
 }
 
 /* Adaptación del formulario a móviles */
+/* Adaptaciones para pantallas estrechas. */
 @media (max-width: 600px) {
   .registro-pagina {
     padding: 25px 12px;

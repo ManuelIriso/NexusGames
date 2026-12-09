@@ -1,3 +1,5 @@
+/* Acceso con contraseña y con Google. Ambas opciones utilizan las rutas de authRoutes.js y navegan al perfil después de establecer la sesión. */
+
 import { Link, useNavigate } from "react-router";
 import { UserRound, Eye, EyeOff } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -51,6 +53,7 @@ function LoginPage() {
   }
 
   // Iniciamos sesión mediante nuestro backend.
+  // Envía JSON con POST a /api/auth/login o /api/auth/google y espera un usuario. El navegador gestiona la cookie recibida.
   const iniciarSesion = useCallback(
     async (ruta, datos) => {
       setEnviando(true);
@@ -115,6 +118,7 @@ function LoginPage() {
   );
 
   // Cargamos el botón oficial de Google.
+  // Integra el botón oficial de Google en un nodo referenciado por React. La limpieza desactiva la instancia anterior y limpia el contenedor.
   useEffect(() => {
     // Si no tenemos el ID de Google, no cargamos el botón.
     if (!googleClientId) {

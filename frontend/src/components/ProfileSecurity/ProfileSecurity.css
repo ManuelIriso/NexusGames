@@ -1,3 +1,5 @@
+/* Formulario de cambio de contraseña, estados informativos y acciones de edición. */
+
 /* Contenedor principal de seguridad */
 .perfil-seguridad {
   padding: 25px;
@@ -170,6 +172,7 @@
 }
 
 /* Adaptación para móviles */
+/* Adaptaciones para pantallas estrechas. */
 @media (max-width: 600px) {
   .perfil-seguridad {
     padding: 18px;

@@ -1,3 +1,5 @@
+/* Cambio de contraseña desde una sesión activa. Los campos locales solo existen mientras se usa el formulario. */
+
 import { useState } from "react";
 import { Eye, EyeOff, LockKeyhole } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
@@ -41,6 +43,7 @@ function ProfileSecurity({ usuario }) {
   }
 
   // Guardamos la nueva contraseña en MySQL.
+  // PATCH /api/auth/password envía la contraseña actual y la nueva. El servidor comprueba la primera y aplica el cambio de credenciales.
   async function guardarCambios(evento) {
     evento.preventDefault();
 

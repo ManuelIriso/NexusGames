@@ -1,3 +1,5 @@
+/* Ficha de producto. Grid reparte la imagen y la información en pantallas anchas. */
+
 /* Contenedor principal */
 .pagina-detalle {
   width: 100%;
@@ -152,6 +154,7 @@
 }
 
 /* En móviles las columnas se colocan una debajo de otra */
+/* Adaptaciones para pantallas estrechas. */
 @media (max-width: 700px) {
   .detalle-contenido {
     grid-template-columns: 1fr;

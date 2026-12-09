@@ -1,3 +1,5 @@
+/* Formulario, listado y acciones de categorías, con avisos de error y confirmación. */
+
 
 /* =========================================
    ADMINISTRACIÓN DE CATEGORÍAS
@@ -211,6 +213,7 @@
   margin-top: 20px;
 }
 
+/* Adaptaciones para pantallas estrechas. */
 @media (max-width: 650px) {
   .admin-categorias-formulario-fila {
     flex-direction: column;

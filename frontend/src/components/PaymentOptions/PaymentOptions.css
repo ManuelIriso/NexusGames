@@ -1,3 +1,5 @@
+/* Tarjetas de métodos de pago y estados de interacción y selección. */
+
 /* Contenedor principal de los métodos de pago */
 .checkout-pago {
   margin-top: 20px;
@@ -49,6 +51,7 @@
 }
 
 /* Reducimos el espacio interior en pantallas pequeñas */
+/* Adaptaciones para pantallas estrechas. */
 @media (max-width: 600px) {
   .checkout-pago {
     padding: 16px;

@@ -1,3 +1,5 @@
+/* API de identidad bajo /api/auth. Gestiona cuentas locales y de Google, sesiones en MySQL y cambios del perfil. React consulta GET /me para decidir qué vistas puede mostrar. */
+
 import { Router } from "express";
 import { OAuth2Client } from "google-auth-library";
 import bcrypt from "bcryptjs";
@@ -43,6 +45,7 @@ const emailNormalizado = (email) =>
 const formatoEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Devolvemos únicamente los datos públicos del usuario.
+// Proyecta los campos que se devuelven a React. El hash de contraseña queda en el servidor.
 function usuarioPublico(fila) {
   return {
     id: fila.id,
@@ -55,7 +58,8 @@ function usuarioPublico(fila) {
   };
 }
 
-// Creamos una sesión persistente en MySQL.
+// Genera el token de la sesión y guarda su hash y caducidad en
+// sesiones_usuario. Envía el token original al navegador en una cookie HttpOnly.
 async function crearSesion(res, usuarioId) {
   const token = randomBytes(32).toString("hex");
 
@@ -78,7 +82,8 @@ async function crearSesion(res, usuarioId) {
   });
 }
 
-// Comprobamos si el navegador tiene un token válido.
+// Comprueba el formato de la cookie. Las rutas que requieren sesión deben
+// consultar el hash en MySQL para comprobar que la sesión sigue vigente.
 function cookieValida(req) {
   const token = req.cookies?.[COOKIE];
 
@@ -107,6 +112,7 @@ function errorControlado(res, error, lugar) {
 // Registro mediante correo y contraseña.
 // =====================================================
 
+// Recibe los datos del formulario, valida en servidor y guarda un hash bcrypt en usuarios.
 router.post("/registro", limitarIntentos, async (req, res) => {
   const { nombreCompleto, email, password } = req.body || {};
 
@@ -184,6 +190,7 @@ router.post("/registro", limitarIntentos, async (req, res) => {
 // Inicio de sesión con correo y contraseña.
 // =====================================================
 
+// Comprueba el correo y la contraseña frente a usuarios. Una comparación bcrypt satisfactoria permite crear la sesión.
 router.post("/login", limitarIntentos, async (req, res) => {
   const correo = emailNormalizado(req.body?.email);
   const password = req.body?.password;
@@ -234,6 +241,7 @@ router.post("/login", limitarIntentos, async (req, res) => {
 // Inicio de sesión mediante Google.
 // =====================================================
 
+// Recibe la credencial emitida por Google y verifica su audiencia. Resuelve la cuenta correspondiente y utiliza la misma sesión que el acceso local.
 router.post("/google", limitarIntentos, async (req, res) => {
   const credential = req.body?.credential;
 
@@ -356,6 +364,7 @@ router.post("/google", limitarIntentos, async (req, res) => {
 // Modificar datos del usuario autenticado.
 // =====================================================
 
+// Resuelve el titular desde la cookie antes de actualizar sus datos y devuelve el perfil que React debe mostrar.
 router.patch("/me", async (req, res) => {
   // Comprobamos la cookie de autenticación.
   const token = cookieValida(req);
@@ -443,6 +452,7 @@ router.patch("/me", async (req, res) => {
 // Cambio seguro de contraseña del usuario autenticado.
 // =====================================================
 
+// Comprueba la contraseña anterior y guarda el nuevo hash junto con la revocación de otras sesiones dentro de una transacción.
 router.patch("/password", limitarIntentos, async (req, res) => {
   const token = cookieValida(req);
 
@@ -576,6 +586,7 @@ router.patch("/password", limitarIntentos, async (req, res) => {
 // Recupera el usuario que tiene una sesión iniciada.
 // =====================================================
 
+// Une sesiones_usuario con usuarios y comprueba la caducidad para suministrar el perfil de la sesión actual.
 router.get("/me", async (req, res) => {
   const token = cookieValida(req);
 
@@ -610,6 +621,7 @@ router.get("/me", async (req, res) => {
 // Cierra la sesión del navegador.
 // =====================================================
 
+// Elimina de sesiones_usuario el hash de la cookie y pide al navegador borrar la cookie.
 router.post("/logout", async (req, res) => {
   const token = cookieValida(req);
 

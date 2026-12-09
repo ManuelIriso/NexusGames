@@ -1,3 +1,5 @@
+/* API de la biblioteca de imágenes usada por AdminImages. Coordina archivos del proyecto y referencias de imagen en productos. */
+
 
 import { Router } from "express";
 import multer from "multer";
@@ -134,6 +136,7 @@ router.use(async (req, res, next) => {
 // Listar las imágenes disponibles
 // ===============================================
 
+// Lista los archivos disponibles para que React pueda presentar la biblioteca.
 router.get("/", async (req, res) => {
   try {
     await mkdir(DIRECTORIO_IMAGENES, { recursive: true });
@@ -233,6 +236,7 @@ router.post(
 // Asignar una imagen a un producto
 // ===============================================
 
+// Comprueba la imagen seleccionada y guarda su ruta en productos para que la ficha pueda mostrarla.
 router.patch("/productos/:id", async (req, res) => {
   const id = Number(req.params.id);
   const imagen =
@@ -315,6 +319,7 @@ router.patch("/productos/:id", async (req, res) => {
    Eliminar una imagen de la biblioteca que no esté asignada.
    =============================================== */
 
+// Comprueba si productos referencia la imagen antes de eliminar el archivo de la biblioteca.
 router.delete("/:nombre", async (req, res) => {
   // Se admiten nombres de la biblioteca, no solo los generados al subir archivos.
   const nombre = req.params.nombre;

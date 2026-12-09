@@ -1,3 +1,5 @@
+/* Vista lateral del carrito compartido. Agrupa unidades para mostrarlas por producto y delega los cambios de cantidad en App. */
+
 import { X, Trash2, Plus, Minus } from "lucide-react";
 import "./CartPanel.css";
 import { agruparProductos } from "../../utils/carritoUtils";
@@ -23,6 +25,7 @@ function CartPanel({
   const carritoAgrupado = agruparProductos(carrito);
 
   // Consultamos el stock del catálogo actualizado.
+  // Consulta las existencias del catálogo recibido para decidir qué incrementos permite la interfaz.
   function obtenerStock(id) {
     const producto = productos.find((item) => Number(item.id) === Number(id));
 

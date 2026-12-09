@@ -1,3 +1,5 @@
+/* Presentación de datos personales en cuadrícula y controles del modo de edición. */
+
 /* Contenedor de datos personales */
 .perfil-datos-personales {
   padding: 25px;
@@ -128,6 +130,7 @@
 }
 
 /* Adaptación para móviles */
+/* Adaptaciones para pantallas estrechas. */
 @media (max-width: 600px) {
   .perfil-datos-lista {
     grid-template-columns: 1fr;

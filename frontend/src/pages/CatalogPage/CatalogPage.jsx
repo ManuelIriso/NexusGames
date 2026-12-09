@@ -1,3 +1,5 @@
+/* Presenta el catálogo que recibe de App. El estado local de búsqueda y ordenación determina qué productos se pasan a ProductList. */
+
 // Componente reutilizable para mostrar las tarjetas de productos.
 import ProductList from "../../components/ProductList/ProductList";
 

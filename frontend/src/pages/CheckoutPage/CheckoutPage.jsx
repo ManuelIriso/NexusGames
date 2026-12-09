@@ -1,3 +1,5 @@
+/* Coordina compra como invitado o con sesión, selección de dirección, envío y pago. Consume los routers de direcciones, pedidos y Stripe y presenta el resultado confirmado. */
+
 import { Link, useSearchParams } from "react-router";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
@@ -115,6 +117,8 @@ function CheckoutPage({
   const pagoCancelado =
     parametros.get("pago") === "cancelado";
 
+  // Recuerda la sesión ya aplicada a esta vista entre renderizados.
+  // La deduplicación del pedido se realiza en MySQL desde stripeRoutes.js.
   const sesionProcesada = useRef(null);
 
   const [errorStripe, setErrorStripe] = useState("");
@@ -135,6 +139,8 @@ function CheckoutPage({
 
     async function confirmarPagoStripe() {
       try {
+        // POST /api/stripe/confirmar envía sessionId con la cookie.
+        // El JSON con el pedido sirve para reconstruir la confirmación visual.
         const respuesta = await fetch(
           "/api/stripe/confirmar",
           {
@@ -180,7 +186,8 @@ function CheckoutPage({
           })),
         };
 
-        // Evitamos procesar dos veces la misma sesión.
+        // La confirmación actualiza App, vacía el carrito y elimina el
+        // identificador de Stripe de la URL para completar el retorno.
         sesionProcesada.current = sesionStripe;
 
         setPedidoDemo(nuevoPedido);
@@ -210,7 +217,7 @@ function CheckoutPage({
   ]);
 
   // ==========================================
-  // COMPROBAR SI EL CLIENTE HA INICIADO SESIÓN
+  // SESIÓN DEL CLIENTE
   // ==========================================
 
   useEffect(() => {
@@ -218,6 +225,8 @@ function CheckoutPage({
 
     async function comprobarAutenticacion() {
       try {
+        // GET /api/auth/me identifica al cliente mediante la cookie.
+        // Una sesión reconocida habilita el uso de datos de la cuenta.
         const respuesta = await fetch("/api/auth/me", {
           credentials: "same-origin",
           signal: controlador.signal,
@@ -296,6 +305,8 @@ function CheckoutPage({
       setErrorDirecciones("");
 
       try {
+        // GET /api/direcciones carga la libreta de la cuenta. El efecto se
+        // repite al cambiar el usuario y cancela la consulta anterior.
         const respuesta = await fetch("/api/direcciones", {
           credentials: "same-origin",
           signal: controlador.signal,
@@ -357,6 +368,7 @@ function CheckoutPage({
   // SELECCIONAR UNA DIRECCIÓN GUARDADA
   // ==========================================
 
+  // Transforma la dirección seleccionada al formato de cliente del pedido.
   function seleccionarDireccion(id) {
     if (enviandoPedido) return;
 
@@ -432,6 +444,7 @@ function CheckoutPage({
   // CONFIRMAR PEDIDO O INICIAR PAGO CON STRIPE
   // ==========================================
 
+  // Valida las selecciones del checkout y envía al servidor el pedido. La tarjeta abre Stripe; la transferencia se registra desde aquí.
   async function confirmarPedidoDemo() {
     if (
       enviandoPedido ||
@@ -521,6 +534,7 @@ function CheckoutPage({
           ? "/api/stripe/crear-sesion"
           : "/api/pedidos";
 
+      // POST envía el pedido en JSON. Stripe devuelve una URL y pedidosRoutes devuelve la compra registrada con los importes del servidor.
       const respuesta = await fetch(ruta, {
         method: "POST",
         headers: {

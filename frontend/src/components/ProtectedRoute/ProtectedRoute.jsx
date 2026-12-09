@@ -1,3 +1,5 @@
+/* Protección de rutas de cuenta en React. GET /api/auth/me determina si se pueden renderizar los hijos o si se redirige al acceso. */
+
 import { useEffect, useState } from "react";
 import { Navigate } from "react-router";
 

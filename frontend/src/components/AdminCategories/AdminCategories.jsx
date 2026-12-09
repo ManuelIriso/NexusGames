@@ -1,3 +1,5 @@
+/* Gestión de categorías. El listado y el formulario usan /api/admin/categorias para presentar y editar referencias del catálogo. */
+
 
 import { useEffect, useState } from "react";
 import {
@@ -89,6 +91,7 @@ function AdminCategories() {
   }
 
   // Enviar modificaciones al backend.
+  // Envía JSON con la sesión y convierte el resultado HTTP en datos para el formulario o un error.
   async function realizarPeticion(url, metodo, datos) {
     const respuesta = await fetch(url, {
       method: metodo,
@@ -111,6 +114,7 @@ function AdminCategories() {
   }
 
   // Crear una categoría nueva.
+  // POST agrega la categoría y después solicita el listado actualizado.
   async function crearCategoria(evento) {
     evento.preventDefault();
 
@@ -150,6 +154,7 @@ function AdminCategories() {
   }
 
   // Guardar un cambio de nombre.
+  // PUT envía el nuevo nombre para el identificador editado.
   async function guardarEdicion(id) {
     if (nombreEdicion.trim().length < 2) {
       setError("Introduce un nombre de al menos 2 caracteres.");
@@ -182,6 +187,7 @@ function AdminCategories() {
   }
 
   // Eliminar categorías que no tengan productos.
+  // DELETE solicita la baja; la API comprueba si existen productos asociados.
   async function eliminarCategoria(categoria) {
     if (Number(categoria.totalProductos) > 0) {
       return;

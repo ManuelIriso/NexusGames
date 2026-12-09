@@ -1,3 +1,5 @@
+/* Distribución de la cabecera. Grid separa sus zonas y Flexbox alinea enlaces y botones. */
+
 header {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -84,6 +86,7 @@ header nav a:focus-visible {
   height: auto;
 }
 
+/* Adaptaciones para pantallas estrechas. */
 @media (max-width: 600px) {
   .logo-nexus {
     width: 185px;

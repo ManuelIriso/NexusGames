@@ -1,3 +1,5 @@
+/* Bloque de instrucciones y datos de transferencia, con distintivo de pago pendiente. */
+
 .transferencia-instrucciones {
   background-color: #23344b;
   border: 1px solid #d9b66f;
@@ -65,6 +67,7 @@
   margin-bottom: 0;
 }
 
+/* Adaptaciones para pantallas estrechas. */
 @media (max-width: 600px) {
   .transferencia-instrucciones {
     padding: 16px;

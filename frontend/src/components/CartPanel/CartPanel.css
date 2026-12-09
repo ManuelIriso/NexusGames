@@ -1,3 +1,5 @@
+/* Panel lateral del carrito. La clase abierto activa la transición desde fuera de la pantalla. */
+
 .panel-carrito {
   position: fixed;
   top: 0;
@@ -246,6 +248,7 @@
   cursor: not-allowed;
 }
 
+/* Adaptaciones para pantallas estrechas. */
 @media (max-width: 600px) {
   .panel-carrito {
     width: 100%;
@@ -253,6 +256,7 @@
   }
 }
 
+/* Reduce el movimiento cuando el usuario lo prefiere. */
 @media (prefers-reduced-motion: reduce) {
   .panel-carrito,
   .panel-carrito.abierto {

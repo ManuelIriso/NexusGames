@@ -1,3 +1,5 @@
+/* Presenta los datos del pedido confirmado que recibe del checkout, usando los importes de la respuesta del servidor. */
+
 import { Link } from "react-router";
 import { CheckCircle2 } from "lucide-react";
 

@@ -1,3 +1,5 @@
+/* Menú y área de trabajo del panel. Grid permite distribuir la navegación junto al contenido. */
+
 .admin-pagina {
   max-width: 1250px;
   margin: 0 auto;
@@ -140,6 +142,7 @@
   color: #d9b66f;
 }
 
+/* Adaptaciones para pantallas estrechas. */
 @media (max-width: 750px) {
   .admin-distribucion {
     grid-template-columns: 1fr;

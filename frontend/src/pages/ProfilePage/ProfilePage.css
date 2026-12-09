@@ -1,3 +1,5 @@
+/* Cabecera, navegación y contenido del perfil. Grid organiza la distribución principal. */
+
 /* Contenedor principal de la página de perfil */
 .perfil-pagina {
   width: 100%;
@@ -168,6 +170,7 @@
 }
 
 /* Ajuste para pantallas móviles */
+/* Adaptaciones para pantallas estrechas. */
 @media (max-width: 480px) {
   .perfil-acciones-final {
     flex-wrap: wrap;

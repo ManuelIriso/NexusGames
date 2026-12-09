@@ -1,3 +1,5 @@
+/* Listado y edición de roles mediante adminUsuariosRoutes.js. Conserva por separado el rol actual y la selección pendiente. */
+
 
 import { useEffect, useState } from "react";
 import {
@@ -14,6 +16,7 @@ import "./AdminUsers.css";
 // CONSULTAR USUARIOS DESDE EXPRESS
 // ==========================================
 
+// GET /api/admin/usuarios devuelve el listado para React y acepta la señal de cancelación de la vista.
 async function obtenerUsuarios(signal) {
   const respuesta = await fetch("/api/admin/usuarios", {
     credentials: "include",
@@ -96,6 +99,7 @@ function AdminUsers() {
   }
 
   // Guardar un cambio de permisos.
+  // PATCH /api/admin/usuarios/:id/rol envía el rol seleccionado para el usuario indicado.
   async function guardarRol(usuario) {
     const nuevoRol =
       rolesSeleccionados[usuario.id] ?? usuario.rol;

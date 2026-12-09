@@ -1,3 +1,5 @@
+/* Resume un producto del catálogo, enlaza a su ficha y delega en App la adición de unidades al carrito. */
+
 import "./ProductCard.css";
 import { CircleCheck, CircleX } from "lucide-react";
 

@@ -1,3 +1,5 @@
+/* Edición de fichas, existencias y visibilidad. Usa los endpoints de adminProductosRoutes.js y consulta categorías para el formulario. */
+
 import { useEffect, useState } from "react";
 import "./AdminProducts.css";
 
@@ -11,6 +13,7 @@ const formularioVacio = {
   activo: true,
 };
 
+// Envía la cookie, interpreta el JSON y centraliza los errores HTTP para las operaciones de catálogo.
 async function peticionAdmin(url, opciones = {}) {
   const respuesta = await fetch(url, {
     credentials: "same-origin",
@@ -134,6 +137,7 @@ function AdminProducts({ modo = "productos" }) {
     setError("");
   }
 
+  // Envía la ficha por POST para crear o por PUT para editar y actualiza la lista después de guardar.
   async function guardarProducto(evento) {
     evento.preventDefault();
 
@@ -198,6 +202,7 @@ function AdminProducts({ modo = "productos" }) {
   // INVENTARIO: MODIFICAR STOCK
   // ==================================================
 
+  // Envía la cantidad absoluta mediante PATCH a /api/admin/productos/:id/stock.
   async function guardarStock(producto) {
     if (ocupado) return;
 
@@ -248,6 +253,7 @@ function AdminProducts({ modo = "productos" }) {
   // ACTIVAR O DESACTIVAR PRODUCTOS
   // ==================================================
 
+  // Envía el estado activo mediante PATCH a /api/admin/productos/:id/activo.
   async function cambiarDisponibilidad(producto) {
     if (ocupado) return;
 

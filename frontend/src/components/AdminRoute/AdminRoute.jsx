@@ -1,3 +1,5 @@
+/* Control de navegación al panel. Consulta GET /api/auth/me y usa el rol de la respuesta para decidir si muestra los hijos. Los routers administrativos comprueban el rol en el servidor. */
+
 import { useEffect, useState } from "react";
 import { Link, Navigate } from "react-router";
 

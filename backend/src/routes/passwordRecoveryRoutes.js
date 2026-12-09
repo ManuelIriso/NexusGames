@@ -1,3 +1,5 @@
+/* Flujo principal de recuperación bajo /api/auth. Emite enlaces por correo y cambia la contraseña mediante un token temporal. server.js registra este router primero. */
+
 import { Router } from "express";
 import bcrypt from "bcryptjs";
 import { rateLimit } from "express-rate-limit";
@@ -90,6 +92,7 @@ function crearTransporte() {
 // POST /api/auth/solicitar-recuperacion
 // ================================================
 
+// Recibe el correo, busca la cuenta y registra en recuperaciones_contrasena el hash del token y su caducidad antes de intentar el envío.
 router.post("/solicitar-recuperacion", limitarSolicitudes, async (req, res) => {
   const correo =
     typeof req.body?.email === "string"
@@ -263,6 +266,8 @@ router.post(
     try {
       conexion = await pool.getConnection();
 
+      // El bloqueo de la fila de recuperación coordina intentos sobre el mismo enlace.
+      // El commit agrupa el nuevo hash de usuarios y la eliminación de sesiones y enlaces de recuperación.
       await conexion.beginTransaction();
 
       // Bloqueamos el registro mientras se utiliza

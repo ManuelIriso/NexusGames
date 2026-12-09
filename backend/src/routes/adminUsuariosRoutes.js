@@ -1,3 +1,5 @@
+/* AdminUsers consume esta API para consultar usuarios y modificar roles. El middleware verifica la sesión y la autorización del administrador. */
+
 
 import { Router } from "express";
 import { createHash } from "node:crypto";
@@ -67,6 +69,7 @@ router.use(async (req, res, next) => {
 // Consultar cuentas registradas
 // ==========================================
 
+// Devuelve usuarios con un recuento de sus pedidos calculado en MySQL.
 router.get("/", async (req, res) => {
   try {
     const [filas] = await pool.execute(
@@ -124,6 +127,7 @@ router.get("/", async (req, res) => {
 // Modificar permisos de otra cuenta
 // ==========================================
 
+// Valida el rol solicitado y modifica el usuario identificado en la URL.
 router.patch("/:id/rol", async (req, res) => {
   const id = Number(req.params.id);
   const rol = req.body?.rol;

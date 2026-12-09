@@ -1,3 +1,5 @@
+/* Presenta la elección de continuar como invitado y comunica la selección a CheckoutPage mediante una prop. El control de inicio de sesión está deshabilitado. */
+
 import "./CheckoutAccess.css";
 
 function CheckoutAccess({ invitadoSeleccionado, onContinuarInvitado }) {

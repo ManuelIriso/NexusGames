@@ -1,3 +1,5 @@
+/* API de AdminOrders. Lista pedidos y separa los cambios de preparación y entrega de la confirmación de pago. */
+
 import { Router } from "express";
 import { createHash } from "node:crypto";
 import pool from "../config/db.js";
@@ -162,6 +164,7 @@ router.get("/", async (req, res) => {
 // Actualizar el estado de un pedido
 // ==============================================
 
+// Bloquea la cabecera de pedidos para validar el cambio y, si se cancela, reponer en productos las cantidades registradas en lineas_pedido antes del commit.
 router.patch("/:id/estado", async (req, res) => {
   const id = Number(req.params.id);
 
@@ -308,6 +311,7 @@ router.patch("/:id/estado", async (req, res) => {
 // Confirmar una transferencia bancaria simulada
 // ==============================================
 
+// Bloquea el pedido y valida que admite confirmación de transferencia. La operación actualiza su estado de pago dentro de la transacción.
 router.patch("/:id/confirmar-pago", async (req, res) => {
   const id = Number(req.params.id);
 

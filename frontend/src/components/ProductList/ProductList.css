@@ -1,3 +1,5 @@
+/* Cuadrícula del catálogo y presentación base de las tarjetas. Grid organiza las columnas según el ancho disponible. */
+
 .catalogo {
   margin-top: 50px;
 }
@@ -74,6 +76,7 @@
 }
 
 /* Tablets: mostramos dos productos por fila */
+/* Adaptaciones para pantallas estrechas. */
 @media (max-width: 950px) {
   .productos {
     grid-template-columns: repeat(2, minmax(0, 1fr));

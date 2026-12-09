@@ -1,3 +1,5 @@
+/* Selector controlado por CheckoutPage. La elección entre tarjeta y transferencia determina qué endpoint se utiliza para registrar la compra. */
+
 // Importamos los estilos exclusivos del componente.
 import "./PaymentOptions.css";
 // Importamos los iconos de tarjeta bancaria y entidad bancaria.

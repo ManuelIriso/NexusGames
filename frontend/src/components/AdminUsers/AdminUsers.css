@@ -1,3 +1,5 @@
+/* Listado y controles de roles. Grid y Flexbox organizan las tarjetas y sus acciones. */
+
 
 /* =========================================
    ADMINISTRACIÓN DE USUARIOS
@@ -281,6 +283,7 @@
   cursor: not-allowed;
 }
 
+/* Adaptaciones para pantallas estrechas. */
 @media (max-width: 650px) {
   .admin-usuarios-estadisticas {
     grid-template-columns: 1fr;

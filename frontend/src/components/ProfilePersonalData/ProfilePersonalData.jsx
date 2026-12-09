@@ -1,3 +1,5 @@
+/* Edición de datos de cuenta. El componente recibe el usuario y devuelve al perfil el objeto actualizado tras guardar. */
+
 import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 
@@ -42,6 +44,7 @@ function ProfilePersonalData({ usuario, onUsuarioActualizado }) {
   }
 
   // Guardamos los cambios en MySQL.
+  // PATCH /api/auth/me envía los cambios y usa el usuario devuelto para actualizar la vista de perfil.
   async function guardarCambios(evento) {
     evento.preventDefault();
 

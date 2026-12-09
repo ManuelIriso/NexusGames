@@ -1,3 +1,5 @@
+/* Tarjeta de confirmación, resumen de importes y detalle de los productos comprados. */
+
 /* Contenedor principal de la confirmación */
 .confirmacion-pedido {
   max-width: 1000px;
@@ -168,6 +170,7 @@
 }
 
 /* Adaptación a pantallas pequeñas */
+/* Adaptaciones para pantallas estrechas. */
 @media (max-width: 700px) {
   .confirmacion-informacion {
     grid-template-columns: 1fr;

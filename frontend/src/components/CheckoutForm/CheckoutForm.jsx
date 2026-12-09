@@ -1,3 +1,5 @@
+/* Formulario de contacto y entrega. Conserva un borrador local, muestra errores por campo y entrega los datos aceptados a CheckoutPage. */
+
 import { useState } from "react";
 import "./CheckoutForm.css";
 
@@ -38,6 +40,7 @@ function CheckoutForm({ onDatosValidados }) {
     setErrorValidacion("");
   }
 
+  // Ejecuta la validación del formulario antes de pasar los datos al componente que prepara el pedido.
   function comprobarDatos(evento) {
     // Evitamos que el navegador recargue la página.
     evento.preventDefault();

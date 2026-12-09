@@ -1,3 +1,5 @@
+/* Gestiona la biblioteca y la asignación de imágenes a productos. Consulta tanto adminImagenesRoutes.js como el listado administrativo de productos. */
+
 
 import { useEffect, useRef, useState } from "react";
 import {
@@ -103,6 +105,7 @@ function AdminImages() {
   }
 
   // Subir un archivo desde el ordenador.
+  // POST /api/admin/imagenes/subir envía el archivo como formulario multipart. Tras el alta vuelve a cargar la biblioteca.
   async function subirImagen(evento) {
     evento.preventDefault();
 
@@ -153,6 +156,7 @@ function AdminImages() {
   }
 
   // Guardar en MySQL la imagen elegida.
+  // PATCH /api/admin/imagenes/productos/:id asocia la ruta seleccionada al producto. Después refresca el listado de productos.
   async function asignarImagen() {
     if (!productoId || !imagenElegida || ocupado) return;
 
@@ -195,6 +199,7 @@ function AdminImages() {
   // ELIMINAR UNA IMAGEN SUBIDA
   // ==========================================
 
+  // DELETE envía el nombre de archivo codificado en la URL y recarga la biblioteca tras la baja.
   async function eliminarImagen(imagen) {
     if (ocupado) return;
 

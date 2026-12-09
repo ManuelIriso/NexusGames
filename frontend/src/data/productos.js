@@ -1,3 +1,5 @@
+/* Colección local de demostración. El catálogo principal que utiliza App se carga desde la API de productos. */
+
 const productos = [
   {
     id: 1,

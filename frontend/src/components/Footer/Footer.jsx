@@ -1,3 +1,5 @@
+/* Pie compartido por la aplicación. */
+
 import "./Footer.css";
 
 function Footer() {

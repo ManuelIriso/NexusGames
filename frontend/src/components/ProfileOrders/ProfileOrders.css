@@ -1,3 +1,5 @@
+/* Tarjetas del historial con detalles de líneas, totales y distintivos de estado. */
+
 /* Contenedor principal de los pedidos */
 .perfil-pedidos {
   padding: 25px;
@@ -211,6 +213,7 @@
 }
 
 /* Adaptación a móviles */
+/* Adaptaciones para pantallas estrechas. */
 @media (max-width: 600px) {
   .perfil-pedidos {
     padding: 18px;

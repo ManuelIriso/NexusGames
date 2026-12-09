@@ -1,3 +1,5 @@
+/* Vista completa del carrito. Agrupa las unidades recibidas de App, calcula importes para mostrarlos y ofrece la navegación al checkout. */
+
 import { Link } from "react-router";
 import { Plus, Minus, Trash2 } from "lucide-react";
 
@@ -28,6 +30,7 @@ function CartPage({
   }
 
   // Buscamos el stock actual en el catálogo.
+  // Usa el catálogo de App como referencia para indicar si la cantidad elegida sigue disponible.
   function obtenerStock(id) {
     const producto = productos.find((item) => Number(item.id) === Number(id));
 

@@ -1,3 +1,5 @@
+/* Convierte la colección de productos recibida en tarjetas y comparte con cada una la acción de añadir al carrito. */
+
 import ProductCard from "../ProductCard/ProductCard";
 import "./ProductList.css";
 

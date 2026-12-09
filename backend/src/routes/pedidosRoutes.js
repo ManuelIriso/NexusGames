@@ -1,3 +1,5 @@
+/* API de pedidos y lógica de registro compartida con Stripe. Comprueba los datos del checkout, registra compras y devuelve a ProfileOrders el historial del titular. */
+
 import { Router } from "express";
 import pool from "../config/db.js";
 import { createHash, randomBytes } from "node:crypto";
@@ -69,6 +71,7 @@ function errorPedido(mensaje, estado = 400) {
 // VALIDACIÓN DEL PEDIDO
 // ======================================================
 
+// Normaliza los datos de contacto y entrega y agrupa los identificadores y cantidades recibidos. Los precios se determinan en el servidor.
 function validarPedido(body) {
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     throw errorPedido("Debes enviar los datos del pedido.");
@@ -206,6 +209,7 @@ function validarPedido(body) {
 // HISTORIAL DE PEDIDOS
 // ======================================================
 
+// Recupera los pedidos del titular y sus líneas. La respuesta agrupa las filas para entregar a React un objeto por pedido.
 router.get("/mios", async (req, res) => {
   try {
     const usuarioId = await obtenerUsuarioAutenticado(req);
@@ -339,7 +343,8 @@ export async function registrarPedido(
       );
     }
 
-    // Bloqueamos el producto durante la transacción.
+    // FOR UPDATE mantiene bloqueado el producto entre la comprobación
+    // de existencias y el descuento efectuado por esta transacción.
     const [filas] = await conexion.execute(
       `SELECT id, nombre, precio, stock, activo
        FROM productos
@@ -394,6 +399,8 @@ export async function registrarPedido(
 
   const totalCentimos = subtotalCentimos + envioCentimos;
 
+  // La cabecera conserva comprador, entrega, pago e importes.
+  // Su identificador enlaza las filas de lineas_pedido.
   const [resultado] = await conexion.execute(
   `INSERT INTO pedidos (
      nombre,
@@ -434,7 +441,8 @@ export async function registrarPedido(
 );
   const pedidoId = resultado.insertId;
 
-  // Guardamos las líneas del pedido.
+  // Cada línea conserva cantidad y precio de la compra, aunque el
+  // catálogo se actualice después.
   for (const producto of productosPedido) {
     await conexion.execute(
       `INSERT INTO lineas_pedido (
@@ -468,6 +476,7 @@ export async function registrarPedido(
 // TRANSFERENCIA BANCARIA SIMULADA
 // ======================================================
 
+// Registra por transferencia. El pedido queda pendiente de pago y el descuento de inventario se confirma con la cabecera y las líneas.
 router.post("/", async (req, res) => {
   let conexion;
 

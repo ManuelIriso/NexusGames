@@ -1,3 +1,5 @@
+/* Formulario y listado de administración. Grid distribuye los campos y Flexbox alinea acciones y datos de cada fila. */
+
 .admin-productos {
   margin-top: 25px;
   color: #f5f5f5;
@@ -158,6 +160,7 @@
   color: #b6efbd;
 }
 
+/* Adaptaciones para pantallas estrechas. */
 @media (max-width: 900px) {
   .admin-productos-tarjeta {
     flex-direction: column;

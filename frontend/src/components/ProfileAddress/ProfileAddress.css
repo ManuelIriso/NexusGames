@@ -1,3 +1,5 @@
+/* Tarjetas de direcciones y formulario de edición. Grid organiza el listado y los campos. */
+
 /* Contenedor principal de la gestión de direcciones */
 .perfil-direcciones {
   padding: 25px;
@@ -198,6 +200,7 @@
 }
 
 /* Adaptación a pantallas pequeñas */
+/* Adaptaciones para pantallas estrechas. */
 @media (max-width: 600px) {
   .perfil-direcciones {
     padding: 18px;

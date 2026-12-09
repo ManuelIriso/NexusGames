@@ -1,3 +1,5 @@
+/* Presenta la cabecera visual de la página de inicio. */
+
 import "./HomeBanner.css";
 
 function HomeBanner() {

@@ -1,3 +1,5 @@
+/* Historial de la cuenta. Carga los pedidos y sus líneas mediante pedidosRoutes.js y permite desplegar sus detalles. */
+
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import "./ProfileOrders.css";
@@ -61,6 +63,7 @@ function ProfileOrders() {
   // RECUPERAR LOS PEDIDOS DEL USUARIO AUTENTICADO
   // ==================================================
 
+  // GET /api/pedidos/mios utiliza la cookie para limitar el historial al titular autenticado. La respuesta alimenta el listado.
   useEffect(() => {
     const controlador = new AbortController();
 

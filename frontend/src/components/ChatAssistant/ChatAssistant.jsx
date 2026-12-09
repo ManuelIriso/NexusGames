@@ -1,3 +1,5 @@
+/* Interfaz de Nexus Assistant. Mantiene el borrador, el historial y los estados de espera y error en React. El catálogo y el modelo se consultan desde chatRoutes.js. */
+
 import { useState, useEffect, useRef } from "react";
 import { Bot, MessageCircle, Send, X, Trash2 } from "lucide-react";
 
@@ -20,7 +22,8 @@ function ChatAssistant() {
   // Bloqueo inmediato entre envíos, sin esperar al siguiente renderizado.
   const enviando = useRef(false);
 
-  // Desplazamos el chat al último mensaje.
+  // La referencia marca el final de la conversación. Si el panel está abierto,
+  // los cambios de historial, espera o error desplazan esa zona a la vista.
   useEffect(() => {
     if (abierto) {
       finalChat.current?.scrollIntoView({
@@ -29,7 +32,8 @@ function ChatAssistant() {
     }
   }, [mensajes, cargando, abierto, error]);
 
-  // Cerramos el asistente pulsando Escape.
+  // Escape cierra el panel abierto. La limpieza retira el manejador global
+  // cuando cambia la apertura o se desmonta el componente.
   useEffect(() => {
     if (!abierto) return;
 
@@ -46,7 +50,8 @@ function ChatAssistant() {
     };
   }, [abierto]);
 
-  // Enviamos la pregunta al backend.
+  // POST /api/chat envía la pregunta y hasta seis mensajes previos en JSON.
+  // La respuesta se añade con rol model y los fallos se muestran en el panel.
   async function enviarMensaje(evento) {
     evento.preventDefault();
 
@@ -113,6 +118,7 @@ function ChatAssistant() {
   }
 
   // Reiniciamos la conversación.
+  // Reinicia el historial local y el borrador cuando no hay un envío en curso.
   function limpiarChat() {
     if (enviando.current) return;
 

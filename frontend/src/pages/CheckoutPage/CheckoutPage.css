@@ -1,3 +1,5 @@
+/* Distribución de pasos, selección de direcciones y resumen de la compra. */
+
 .pagina-checkout {
   width: 100%;
   padding: 20px 0 40px;
@@ -111,6 +113,7 @@
 }
 
 /* Adaptación a móviles */
+/* Adaptaciones para pantallas estrechas. */
 @media (max-width: 480px) {
   .checkout-item-producto {
     gap: 10px;

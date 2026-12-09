@@ -1,3 +1,5 @@
+/* Vista de cuenta protegida. Obtiene el usuario de la cookie y distribuye sus datos entre las secciones del perfil. */
+
 import { Link, Navigate, useNavigate } from "react-router";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
@@ -70,11 +72,13 @@ function ProfilePage({ pedidosRecientes = [] }) {
   }, []);
 
   // Abre o cierra un apartado.
+  // Cambia la sección visible del perfil.
   function alternarApartado(apartado) {
     setApartadoAbierto((actual) => (actual === apartado ? null : apartado));
   }
 
   // Cerramos la sesión en Express y MySQL.
+  // POST /api/auth/logout solicita invalidar la sesión en MySQL y limpiar su cookie.
   async function cerrarSesion() {
     if (cerrandoSesion) return;
 

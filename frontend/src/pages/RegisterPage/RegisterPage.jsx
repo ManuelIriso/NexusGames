@@ -1,3 +1,5 @@
+/* Alta de cuentas locales. El formulario comprueba los datos antes de enviarlos a authRoutes.js, que valida y protege la contraseña en el servidor. */
+
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { UserRoundPlus, Eye, EyeOff } from "lucide-react";
@@ -23,6 +25,7 @@ function RegisterPage() {
   const [registrando, setRegistrando] = useState(false);
 
   // Registrar una cuenta mediante Express.
+  // POST /api/auth/registro recibe los datos de registro. React lee la respuesta para presentar el resultado del alta.
   async function manejarRegistro(evento) {
     evento.preventDefault();
 

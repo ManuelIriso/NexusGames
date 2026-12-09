@@ -1,3 +1,5 @@
+/* Libreta de direcciones del perfil. Mantiene el formulario y el listado que también consume CheckoutPage a través de direccionesRoutes.js. */
+
 import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import "./ProfileAddress.css";
@@ -156,6 +158,7 @@ function ProfileAddresses() {
   // FUNCIÓN COMPARTIDA PARA COMUNICARNOS CON EXPRESS
   // ==================================================
 
+  // Centraliza los cambios de direcciones con cookie y cuerpo JSON cuando hay datos. Convierte el fallo HTTP en un error de la operación.
   async function solicitarAPI(ruta, metodo, datos) {
     const opciones = {
       method: metodo,
@@ -233,6 +236,7 @@ function ProfileAddresses() {
   // GUARDAR UNA DIRECCIÓN EN MYSQL
   // ==================================================
 
+  // Envía POST para un alta o PUT al identificador editado. El listado se sincroniza después de guardar.
   async function guardarDireccion(evento) {
     evento.preventDefault();
 
@@ -314,6 +318,7 @@ function ProfileAddresses() {
   // ESTABLECER DIRECCIÓN PREDETERMINADA
   // ==================================================
 
+  // PATCH solicita al servidor cambiar la dirección principal del usuario.
   async function marcarPredeterminada(id) {
     if (ocupado) return;
 
@@ -342,6 +347,7 @@ function ProfileAddresses() {
   // ELIMINAR UNA DIRECCIÓN
   // ==================================================
 
+  // DELETE envía el identificador y deja que el servidor gestione si hace falta una nueva dirección principal.
   async function eliminarDireccion(id) {
     if (ocupado) return;
 

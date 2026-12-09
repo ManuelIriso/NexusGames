@@ -1,3 +1,5 @@
+/* Administración de catálogo bajo /api/admin. AdminProducts consume el listado y envía cambios de ficha, stock o visibilidad. El middleware comprueba la sesión y el rol antes de atenderlos. */
+
 import { Router } from "express";
 import { createHash } from "node:crypto";
 import pool from "../config/db.js";
@@ -49,6 +51,7 @@ function validarStock(valor) {
   return stock;
 }
 
+// Normaliza la ficha y aplica los límites que el servidor necesita incluso si se omite el formulario de React.
 function validarProducto(body) {
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     throw crearError("Faltan los datos del producto.");
@@ -112,6 +115,7 @@ function validarProducto(body) {
   };
 }
 
+// Comprueba la referencia a categorias antes de grabar la ficha en productos.
 async function comprobarCategoria(categoriaId) {
   const [categorias] = await pool.execute(
     "SELECT id FROM categorias WHERE id = ? LIMIT 1",
@@ -269,6 +273,7 @@ router.post("/productos", async (req, res) => {
 // Modificar los datos de un producto.
 // ==================================================
 
+// Actualiza los campos de la ficha, incluido el stock enviado por el formulario. La edición puede escribir una cantidad anterior a una compra concurrente.
 router.put("/productos/:id", async (req, res) => {
   try {
     const id = validarId(req.params.id);
@@ -315,6 +320,7 @@ router.put("/productos/:id", async (req, res) => {
 // Modificar solo las existencias.
 // ==================================================
 
+// Cambia únicamente el valor absoluto de existencias del producto identificado.
 router.patch("/productos/:id/stock", async (req, res) => {
   try {
     const id = validarId(req.params.id);
@@ -345,6 +351,7 @@ router.patch("/productos/:id/stock", async (req, res) => {
 // Activar o desactivar un producto.
 // ==================================================
 
+// Cambia la visibilidad conservando la fila del producto y sus referencias.
 router.patch("/productos/:id/activo", async (req, res) => {
   try {
     const id = validarId(req.params.id);

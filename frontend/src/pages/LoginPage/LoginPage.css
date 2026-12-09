@@ -1,3 +1,5 @@
+/* Tarjeta de acceso, campos, estados del formulario y espacio destinado al botón de Google. */
+
 /* Contenedor principal de la página de inicio de sesión */
 .login-pagina {
   display: flex;
@@ -193,6 +195,7 @@
 }
 
 /* Adaptación a móviles */
+/* Adaptaciones para pantallas estrechas. */
 @media (max-width: 600px) {
   .login-pagina {
     padding: 25px 12px;

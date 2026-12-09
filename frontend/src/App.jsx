@@ -1,3 +1,5 @@
+/* Coordina rutas, catálogo y carrito. Comparte los datos y acciones con las páginas y mantiene accesibles el panel del carrito y el asistente. */
+
 import { useState, useEffect } from "react";
 import "./App.css";
 // Añadimos useLocation para detectar los cambios de página.
@@ -52,13 +54,15 @@ function App() {
   const [cargandoProductos, setCargandoProductos] = useState(true);
   const [errorProductos, setErrorProductos] = useState("");
 
-  // Consultamos el catálogo a través de Express al cambiar de ruta.
-  // Esta carga no actualiza los objetos ya guardados en el carrito.
+  // El cambio de ruta vuelve a consultar el catálogo. La limpieza cancela
+  // la petición anterior. Las unidades guardadas conservan su precio local.
   useEffect(() => {
     const controlador = new AbortController();
 
     async function cargarProductos() {
       try {
+        // GET /api/productos devuelve un array. Al guardarlo en el estado se
+        // actualizan las vistas que reciben productos, fichas y stock.
         const respuesta = await fetch("/api/productos", {
           signal: controlador.signal,
         });
@@ -113,10 +117,12 @@ function App() {
 
   const [carritoAbierto, setCarritoAbierto] = useState(false);
 
-  // Historial temporal de compras simuladas.
-  // Se reinicia cuando recargamos la aplicación.
+  // Confirmaciones recientes del checkout durante esta visita.
+  // ProfileOrders carga el historial persistente desde /api/pedidos/mios.
   const [pedidosDemoUsuario, setPedidosDemoUsuario] = useState([]);
 
+  // Escape se escucha mientras el panel permanece abierto. La limpieza
+  // retira el manejador al cerrarlo o al desmontar App.
   useEffect(() => {
     if (!carritoAbierto) return;
 
@@ -140,12 +146,14 @@ function App() {
     };
   }, [carritoAbierto]);
 
-  // Guardar el carrito en localStorage cuando cambie
+  // Persiste las unidades al cambiar el carrito. El inicializador del estado
+  // recupera el JSON al arrancar y usa una lista vacía si no puede leerlo.
   useEffect(() => {
     localStorage.setItem("nexusGamesCarrito", JSON.stringify(carrito));
   }, [carrito]);
 
-  // Función para añadir productos al carrito
+  // Añade una unidad si el catálogo local permite la cantidad.
+  // El backend vuelve a comprobar existencias al comprar.
   function agregarAlCarrito(producto) {
     setCarrito((carritoAnterior) => {
       // Comprobamos el stock actual del catálogo.
@@ -170,6 +178,7 @@ function App() {
     });
   }
 
+  // Consulta el producto actual antes de añadir otra unidad al carrito.
   function sumarUnidad(id) {
     setCarrito((carritoAnterior) => {
       const producto = carritoAnterior.find(
@@ -199,6 +208,7 @@ function App() {
     });
   }
 
+  // Quita una coincidencia para reducir la cantidad en una unidad.
   function restarUnidad(id) {
     setCarrito((carritoAnterior) => {
       const indice = carritoAnterior.findIndex((item) => item.id === id);
@@ -214,6 +224,7 @@ function App() {
   }
 
   // Elimina todas las unidades de un producto del carrito.
+  // Quita todas las unidades del identificador seleccionado.
   function eliminarDelCarrito(id) {
     setCarrito((carritoAnterior) =>
       carritoAnterior.filter((producto) => Number(producto.id) !== Number(id)),
@@ -258,6 +269,7 @@ function App() {
 
   // Recibimos el pedido confirmado desde CheckoutPage.
   // Almacenamos solo los datos necesarios para el historial.
+  // Recibe la confirmación preparada por CheckoutPage y la incorpora al estado local de pedidos recientes.
   function registrarPedidoDemo(pedido) {
     const nuevoRegistro = {
       id: pedido.id

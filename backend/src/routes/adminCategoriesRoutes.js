@@ -1,3 +1,5 @@
+/* CRUD de categorías para AdminCategories. Las comprobaciones de sesión y rol se realizan antes de consultar o cambiar el catálogo. */
+
 
 import { Router } from "express";
 import { createHash } from "node:crypto";
@@ -83,6 +85,7 @@ function validarNombre(nombre) {
 // Listar categorías y número de productos
 // ==========================================
 
+// Cuenta productos por categoría. server.js registra antes otro GET para este mismo prefijo.
 router.get("/", async (req, res) => {
   try {
     const [filas] = await pool.execute(
@@ -245,6 +248,7 @@ router.put("/:id", async (req, res) => {
 // Eliminar únicamente categorías vacías
 // ==========================================
 
+// Comprueba referencias en productos antes de intentar eliminar la categoría.
 router.delete("/:id", async (req, res) => {
   if (!idValido(req.params.id)) {
     return res.status(400).json({

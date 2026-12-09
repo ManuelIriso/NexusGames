@@ -1,3 +1,5 @@
+/* Subida, asignación y selección de archivos. CSS Grid distribuye la biblioteca de miniaturas. */
+
 
 /* =========================================
    ADMINISTRACIÓN DE IMÁGENES
@@ -343,6 +345,7 @@
    DISEÑO RESPONSIVE
    ========================================= */
 
+/* Adaptaciones para pantallas estrechas. */
 @media (max-width: 650px) {
   .admin-imagenes-comparacion {
     grid-template-columns: 1fr;

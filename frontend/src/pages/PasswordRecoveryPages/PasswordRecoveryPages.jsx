@@ -1,3 +1,5 @@
+/* Pantallas de solicitud de correo y cambio de contraseña. El enlace de recuperación conecta ambas pantallas mediante un token en la URL. */
+
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { Mail, LockKeyhole } from "lucide-react";
@@ -14,6 +16,7 @@ export function RecuperarContrasenaPage() {
   const [mensaje, setMensaje] = useState("");
   const [error, setError] = useState("");
 
+  // POST /api/auth/solicitar-recuperacion envía el correo. El resultado actualiza el mensaje del formulario.
   async function solicitarRecuperacion(evento) {
     evento.preventDefault();
 
@@ -141,6 +144,7 @@ export function RestablecerContrasenaPage() {
     };
   }, [token]);
 
+  // POST /api/auth/restablecer-contrasena envía el token del enlace y la nueva contraseña al router de recuperación.
   async function restablecerContrasena(evento) {
     evento.preventDefault();
 

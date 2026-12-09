@@ -1,3 +1,5 @@
+/* Punto de entrada de la API. Express monta los routers por prefijo y en orden de registro. React consume las rutas /api; los routers que necesitan datos comparten el pool de config/db.js. */
+
 import "dotenv/config";
 import express from "express";
 import cookieParser from "cookie-parser";
@@ -39,6 +41,7 @@ const PORT = process.env.PORT || 3000;
 app.use(express.json({ limit: "100kb" }));
 
 // Permitimos leer las cookies de las sesiones.
+// Los routers de sesión leen req.cookies después de este middleware.
 app.use(cookieParser());
 
 // Ruta para comprobar que el servidor funciona.

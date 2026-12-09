@@ -1,3 +1,5 @@
+/* Pago con tarjeta en modo de pruebas. CheckoutPage inicia la redirección y confirma el retorno. El webhook de server.js puede finalizar la misma compra aunque el navegador se cierre. */
+
 import { Router } from "express";
 import Stripe from "stripe";
 import { randomBytes } from "node:crypto";
@@ -49,6 +51,8 @@ function responderError(res, error) {
 // CREAR SESIÓN DE PAGO
 // ======================================================
 
+// Recibe la cesta, los datos del pedido y el envío. Cotiza con precios de MySQL en céntimos y en EUR.
+// Comprueba las existencias en ese momento; el descuento se intenta después de cobrar.
 router.post("/crear-sesion", async (req, res) => {
   try {
     const pedido = validarPedido(req.body);
@@ -64,6 +68,7 @@ router.post("/crear-sesion", async (req, res) => {
         ? obtenerTokenSesion(req) || randomBytes(32).toString("hex")
         : null;
 
+    // La sesión de pago queda asociada al identificador de cuenta o al hash del token de invitado.
     const hashSesion = token ? calcularHash(token) : null;
 
     const cotizacion = [];
@@ -139,6 +144,7 @@ router.post("/crear-sesion", async (req, res) => {
     ).replace(/\/+$/, "");
 
     // Creamos la sesión de pago en Stripe.
+    // Stripe devuelve una URL para el navegador. El retorno incluye el identificador de sesión y la cancelación vuelve al checkout.
     const sesion = await stripe.checkout.sessions.create({
       mode: "payment",
       allowed_payment_method_types: ["card"],
@@ -215,12 +221,15 @@ async function finalizarSesion(sesion) {
     );
   }
 
+  // El identificador de Stripe debe corresponder a una sesión local.
+  // Se compara el importe cobrado con el total en céntimos guardado al cotizar.
   const conexion = await pool.getConnection();
 
   try {
     await conexion.beginTransaction();
 
-    // Bloqueamos la sesión para evitar pedidos duplicados.
+    // FOR UPDATE serializa el retorno del navegador y los webhooks para la
+    // misma sesión local. Los segundos intentos leen el resultado ya guardado.
     const [filas] = await conexion.execute(
       `SELECT *
        FROM sesiones_pago_stripe
@@ -243,6 +252,7 @@ async function finalizarSesion(sesion) {
     }
 
     // Si ya se registró, devolvemos el mismo pedido.
+    // El resultado se guarda junto al pedido y el descuento en un commit. Una confirmación posterior reutiliza ese resultado bajo el mismo bloqueo.
     if (fila.resultado) {
       await conexion.commit();
 
@@ -288,11 +298,13 @@ async function finalizarSesion(sesion) {
         throw error;
       }
 
-      // Revertimos cualquier modificación del stock.
+      // Deshace la cabecera, las líneas y el descuento de stock que se hayan
+      // escrito después del punto de guardado, antes de registrar la incidencia.
       await conexion.query(
         "ROLLBACK TO SAVEPOINT antes_de_registrar",
       );
 
+      // La incidencia se conserva para revisión cuando el pago ya se aceptó pero el pedido no pudo registrarse. El reembolso, si procede, se tramita manualmente.
       const mensaje =
         "Pago de prueba aceptado, pero no se pudo registrar " +
         "el pedido. Requiere revisión y, si procede, " +
@@ -363,6 +375,7 @@ async function finalizarSesion(sesion) {
 // CONFIRMAR PAGO DESDE REACT
 // ======================================================
 
+// Recibe sessionId. Verifica que corresponde al usuario o al invitado que inició el pago antes de consultar la sesión a Stripe y devolver el pedido.
 router.post("/confirmar", async (req, res) => {
   try {
     const { sessionId } = req.body || {};
@@ -418,6 +431,7 @@ router.post("/confirmar", async (req, res) => {
 // WEBHOOK DE STRIPE
 // ======================================================
 
+// Stripe firma el cuerpo HTTP original. Tras verificar la firma, el webhook verifica el pago con Stripe y delega el registro en finalizarSesion.
 export async function webhookStripe(req, res) {
   const secreto = process.env.STRIPE_WEBHOOK_SECRET;
 

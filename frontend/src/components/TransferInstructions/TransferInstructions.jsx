@@ -1,3 +1,5 @@
+/* Muestra los datos de transferencia de demostración y la referencia del pedido pendiente de pago. */
+
 import { Landmark } from "lucide-react";
 import "./TransferInstructions.css";
 

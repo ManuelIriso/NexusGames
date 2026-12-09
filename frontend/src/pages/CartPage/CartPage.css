@@ -1,3 +1,5 @@
+/* Carrito de página completa. Grid coloca el listado junto al resumen y Flexbox ordena los datos de cada producto. */
+
 .pagina-carrito {
   width: 100%;
   padding: 20px 0 40px;
@@ -197,6 +199,7 @@
   background-color: #f0cb83;
 }
 
+/* Indicador de foco para la navegación con teclado. */
 .pagar-carrito:focus-visible {
   outline: 2px solid #ffffff;
   outline-offset: 3px;
@@ -239,6 +242,7 @@
 }
 
 /* Adaptación responsive */
+/* Adaptaciones para pantallas estrechas. */
 @media (max-width: 760px) {
   .pagina-carrito-contenido {
     grid-template-columns: 1fr;

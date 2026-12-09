@@ -1,3 +1,5 @@
+/* Gestión administrativa de pedidos. Muestra por separado el estado de preparación y el de pago, y ofrece las acciones de adminPedidosRoutes.js. */
+
 import { useEffect, useState } from "react";
 import {
   ClipboardList,
@@ -70,6 +72,7 @@ function nombreMetodoPago(metodoPago) {
 }
 
 // Consultar pedidos desde Express.
+// GET /api/admin/pedidos obtiene el listado para la pantalla. La señal permite cancelar la carga asociada al efecto.
 async function consultarPedidos(signal) {
   const respuesta = await fetch("/api/admin/pedidos", {
     credentials: "include",
@@ -170,6 +173,7 @@ function AdminOrders() {
   // GUARDAR EL ESTADO DE UN PEDIDO
   // ==============================================
 
+  // Envía el estado seleccionado mediante PATCH al pedido. La transición y su efecto sobre inventario se resuelven en el backend.
   async function guardarEstado(pedido) {
     if (operacionEnCurso) return;
 
@@ -274,6 +278,7 @@ function AdminOrders() {
   // CONFIRMAR TRANSFERENCIA BANCARIA
   // ==============================================
 
+  // Solicita al backend marcar el pago de una transferencia; la pantalla incorpora el resultado al listado.
   async function confirmarTransferencia(pedido) {
     if (operacionEnCurso) return;
 

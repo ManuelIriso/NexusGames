@@ -1,3 +1,5 @@
+/* POST /api/chat responde a ChatAssistant con texto generado a partir de una selección de productos activos. La compra y el catálogo usan rutas independientes de Gemini. */
+
 import { Router } from "express";
 import { GoogleGenAI } from "@google/genai";
 import pool from "../config/db.js";
@@ -97,6 +99,7 @@ router.post("/", limitarConsultas, async (req, res) => {
     `);
 
     // Preparamos únicamente información pública del catálogo.
+    // El contexto entrega nombre, precio y disponibilidad. La pregunta y el historial también se envían a Gemini y pueden incluir texto escrito por el usuario.
     const catalogo = productos.map((producto) => ({
       nombre: producto.nombre,
       precio: Number(producto.precio),
@@ -104,6 +107,7 @@ router.post("/", limitarConsultas, async (req, res) => {
     }));
 
     // Limitamos el historial para reducir el consumo de tokens.
+    // El recorte de seis mensajes y 1.500 caracteres por entrada lo impone el servidor. Solo se aceptan los roles user y model.
     const historialSeguro = Array.isArray(historial)
       ? historial
           .slice(-6)
@@ -156,6 +160,7 @@ router.post("/", limitarConsultas, async (req, res) => {
     `;
 
     // Enviamos la pregunta y el contexto a Gemini.
+    // @google/genai recibe las instrucciones por separado del historial y la pregunta. La configuración fija un máximo de 500 tokens para la salida.
     const respuesta = await ai.models.generateContent({
       model: process.env.GEMINI_MODEL,
       contents: JSON.stringify({
@@ -169,6 +174,7 @@ router.post("/", limitarConsultas, async (req, res) => {
       },
     });
 
+    // React recibe el texto en respuesta. Una salida vacía se trata como 502 y el agotamiento de cuota del proveedor se representa con 429.
     const texto = respuesta.text?.trim();
 
     if (!texto) {

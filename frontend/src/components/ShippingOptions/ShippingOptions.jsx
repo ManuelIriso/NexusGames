@@ -1,3 +1,5 @@
+/* Presenta las modalidades de envío y comunica la selección al checkout. El precio definitivo se calcula en el backend. */
+
 // Importamos los estilos CSS exclusivos de este componente.
 import "./ShippingOptions.css";
 
