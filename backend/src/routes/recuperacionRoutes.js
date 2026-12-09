@@ -1,3 +1,5 @@
+// Implementación alternativa de recuperación. server.js registra primero
+// passwordRecoveryRoutes, cuyos manejadores responden a estas mismas rutas.
 import "dotenv/config";
 
 import { Router } from "express";

@@ -200,6 +200,8 @@ router.post("/crear-sesion", async (req, res) => {
 // FINALIZAR SESIÓN Y REGISTRAR PEDIDO
 // ======================================================
 
+// Punto común para el retorno del navegador y el webhook. El resultado guardado
+// en la sesión permite reutilizar el pedido cuando llega otra confirmación.
 async function finalizarSesion(sesion) {
   if (
     sesion.livemode !== false ||
@@ -257,6 +259,8 @@ async function finalizarSesion(sesion) {
 
     const { pedido, cotizacion } = json(fila.datos);
 
+    // Permite deshacer el registro y sus descuentos sin perder la posibilidad
+    // de guardar una incidencia de pago en esta misma transacción.
     await conexion.query("SAVEPOINT antes_de_registrar");
 
     let registrado;

@@ -17,6 +17,7 @@ function ChatAssistant() {
   const [error, setError] = useState("");
 
   const finalChat = useRef(null);
+  // Bloqueo inmediato entre envíos, sin esperar al siguiente renderizado.
   const enviando = useRef(false);
 
   // Desplazamos el chat al último mensaje.
@@ -80,6 +81,7 @@ function ChatAssistant() {
           mensaje: pregunta,
           historial,
         }),
+        // Limita la espera del navegador; no cancela por sí sola el trabajo de Gemini.
         signal: AbortSignal.timeout(45000),
       });
 

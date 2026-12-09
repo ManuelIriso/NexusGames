@@ -52,7 +52,8 @@ function App() {
   const [cargandoProductos, setCargandoProductos] = useState(true);
   const [errorProductos, setErrorProductos] = useState("");
 
-  // Consultamos MySQL a través de Express.
+  // Consultamos el catálogo a través de Express al cambiar de ruta.
+  // Esta carga no actualiza los objetos ya guardados en el carrito.
   useEffect(() => {
     const controlador = new AbortController();
 
@@ -98,7 +99,8 @@ function App() {
     ? "Cargando productos..."
     : errorProductos;
 
-  // Estado del carrito
+  // Cada objeto representa una unidad y conserva los datos del producto
+  // que se guardaron al añadirlo, incluido su precio.
   const [carrito, setCarrito] = useState(() => {
     try {
       const carritoGuardado = localStorage.getItem("nexusGamesCarrito");
@@ -406,7 +408,7 @@ function App() {
                 <Route path="/registro" element={<RegisterPage />} />
 
                 {/* Ruta del área personal del cliente.
-    Será una vista de demostración hasta implementar el login real. */}
+    El acceso requiere una sesión mediante el componente de protección. */}
                 <Route
                   path="/perfil"
                   element={

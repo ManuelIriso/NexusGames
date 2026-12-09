@@ -4,17 +4,19 @@ import pool from "../config/db.js";
 
 const router = Router();
 
-// Límites de uso del asistente.
+// Límites locales: solicitudes por minuto e IP y presupuesto diario global.
 const MAX_PREGUNTAS_MINUTO = 5;
 const MAX_PREGUNTAS_DIA = 50;
 const MAX_CARACTERES = 500;
 
+// Los contadores viven en este proceso y se pierden al reiniciar el servidor.
 const consultasPorIp = new Map();
 
 let fechaCuota = "";
 let consultasDiarias = 0;
 
-// Limitamos las peticiones para proteger la cuota gratuita.
+// Cuenta las solicitudes admitidas antes de validar su contenido o llamar a
+// Gemini. El día se calcula en UTC; no representa la cuota real del proveedor.
 function limitarConsultas(req, res, next) {
   const ahora = Date.now();
   const fechaActual = new Date().toISOString().slice(0, 10);
@@ -117,7 +119,8 @@ router.post("/", limitarConsultas, async (req, res) => {
           }))
       : [];
 
-    // Definimos el comportamiento del asistente.
+    // Las instrucciones orientan las respuestas, pero no garantizan su exactitud.
+    // La llamada no configura herramientas para modificar datos de la tienda.
     const instrucciones = `
       Eres Nexus Assistant, el asistente virtual de Nexus Games,
       una tienda online de juegos de mesa y merchandising.

@@ -292,6 +292,14 @@ productos: [],
 // FUNCIÓN COMPARTIDA PARA REGISTRAR PEDIDOS
 // ======================================================
 
+/**
+ * Registra el pedido y descuenta existencias dentro de la transacción del llamador.
+ * La conexión recibida debe tener una transacción abierta; quien la obtiene
+ * también confirma, revierte y libera la conexión.
+ * cotizacion contiene los precios fijados por el servidor al iniciar Stripe;
+ * sin ella, se utilizan los precios consultados al registrar la transferencia.
+ * Devuelve la referencia, los importes y las líneas confirmadas del pedido.
+ */
 export async function registrarPedido(
   conexion,
   pedido,
@@ -300,17 +308,17 @@ export async function registrarPedido(
   cotizacion = null,
 ) {
   const {
-  datos,
-  lineas,
-  tipoEnvio,
-  metodoPago,
-} = pedido;
+    datos,
+    lineas,
+    tipoEnvio,
+    metodoPago,
+  } = pedido;
 
-// Estado del pago independiente del estado del pedido.
-const estadoPago =
-  metodoPago === "tarjeta" && cotizacion
-    ? "pagado"
-    : "pendiente";
+  // El pago y la preparación del pedido tienen estados independientes.
+  const estadoPago =
+    metodoPago === "tarjeta" && cotizacion
+      ? "pagado"
+      : "pendiente";
 
   let subtotalCentimos = 0;
 
@@ -445,14 +453,14 @@ const estadoPago =
   }
 
   return {
-  id: pedidoId,
-  estado: "pendiente",
-  estadoPago,
-  subtotal: euros(subtotalCentimos),
-  gastosEnvio: euros(envioCentimos),
-  total: euros(totalCentimos),
-  productos: productosPedido,
-};
+    id: pedidoId,
+    estado: "pendiente",
+    estadoPago,
+    subtotal: euros(subtotalCentimos),
+    gastosEnvio: euros(envioCentimos),
+    total: euros(totalCentimos),
+    productos: productosPedido,
+  };
 }
 
 // ======================================================

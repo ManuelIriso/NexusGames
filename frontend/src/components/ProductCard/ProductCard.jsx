@@ -6,7 +6,7 @@ import { Link } from "react-router";
 
 function ProductCard({ producto, agregarAlCarrito }) {
   // Comprobamos si existen unidades disponibles.
-  // Nunca mostramos al cliente la cantidad exacta.
+  // La tarjeta muestra disponibilidad; la API también proporciona el stock.
   const disponible = Number(producto.stock) > 0;
 
   return (

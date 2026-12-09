@@ -13,7 +13,9 @@ import PaymentOptions from "../../components/PaymentOptions/PaymentOptions";
 import OrderConfirmation from "../../components/OrderConfirmation/OrderConfirmation";
 import TransferInstructions from "../../components/TransferInstructions/TransferInstructions";
 
-// Convertimos una dirección guardada en datos válidos para un pedido.
+// Adapta una dirección guardada al formulario de pedido. Si el destinatario
+// difiere del titular, interpreta la primera palabra como nombre y el resto
+// como apellidos; comprueba campos obligatorios y el formato del código postal.
 function clienteDesdeDireccion(usuario, direccion) {
   if (!usuario || !direccion) return null;
 
@@ -406,6 +408,7 @@ function CheckoutPage({
   // CÁLCULOS DEL PEDIDO
   // ==========================================
 
+  // Estimación con los precios locales; el servidor fija los importes del pedido.
   const subtotal = carrito.reduce(
     (acumulado, producto) =>
       acumulado + Number(producto.precio),
@@ -479,7 +482,8 @@ function CheckoutPage({
         }
       }
 
-      // Preparamos los datos para el backend.
+      // Se envían estos campos explícitos: país, dirección adicional y notas
+      // del formulario no se incluyen actualmente en la petición.
       const datosPedido = {
         cliente: {
           nombre: datosCliente.nombre,
@@ -576,17 +580,17 @@ function CheckoutPage({
           };
         });
 
-     const nuevoPedido = {
-  id: pedidoServidor.id,
-  cliente: { ...datosCliente },
-  productos: productosConfirmados,
-  tipoEnvio,
-  metodoPago,
-  estadoPago: pedidoServidor.estadoPago,
-  subtotal: pedidoServidor.subtotal,
-  costeEnvio: pedidoServidor.gastosEnvio,
-  total: pedidoServidor.total,
-};
+      const nuevoPedido = {
+        id: pedidoServidor.id,
+        cliente: { ...datosCliente },
+        productos: productosConfirmados,
+        tipoEnvio,
+        metodoPago,
+        estadoPago: pedidoServidor.estadoPago,
+        subtotal: pedidoServidor.subtotal,
+        costeEnvio: pedidoServidor.gastosEnvio,
+        total: pedidoServidor.total,
+      };
 
       setPedidoDemo(nuevoPedido);
 

@@ -237,8 +237,9 @@ router.patch("/:id/estado", async (req, res) => {
       });
     }
 
-    // Al cancelar un pedido devolvemos sus
-    // unidades al inventario una sola vez.
+    // La fila del pedido está bloqueada: una segunda cancelación no repone
+    // unidades otra vez. Actualmente se admite cancelar desde cualquier estado
+    // no cancelado; esta operación no solicita reembolsos a Stripe.
     if (
       estado === "cancelado" &&
       estadoAnterior !== "cancelado"

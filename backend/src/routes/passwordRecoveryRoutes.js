@@ -166,8 +166,8 @@ router.post("/solicitar-recuperacion", limitarSolicitudes, async (req, res) => {
     // Guardamos únicamente su hash.
     const tokenHash = createHash("sha256").update(token).digest("hex");
 
-    // Al crear un enlace nuevo,
-    // invalidamos todos los anteriores.
+    // Esta eliminación utiliza el hash recién generado; no revoca los enlaces
+    // anteriores del usuario. La revocación se realiza al restablecer la clave.
     await pool.execute(
       `DELETE FROM recuperaciones_contrasena
    WHERE token_hash = ?`,
@@ -205,7 +205,8 @@ router.post("/solicitar-recuperacion", limitarSolicitudes, async (req, res) => {
     } catch (error) {
       console.error("Error al enviar el correo de recuperación:", error);
 
-      // No dejamos activo un enlace que no pudimos enviar.
+      // Se intenta limpiar el enlace tras el fallo de envío, pero resultado
+      // no está definido en este ámbito (incidencia NG-B03 pendiente).
       await pool.execute(
         `DELETE FROM recuperaciones_contrasena
            WHERE id = ?`,

@@ -39,9 +39,10 @@ const recibirImagen = multer({
 }).single("imagen");
 
 // ===============================================
-// VERIFICAR QUE EL ARCHIVO ES UNA IMAGEN REAL
+// COMPROBAR LA FIRMA INICIAL DEL FORMATO DE IMAGEN
 // ===============================================
 
+// Comprueba bytes identificativos; no decodifica ni valida toda la imagen.
 function imagenValida(buffer, tipo) {
   if (!Buffer.isBuffer(buffer)) return false;
 
@@ -311,14 +312,11 @@ router.patch("/productos/:id", async (req, res) => {
 
 /* ===============================================
    DELETE /api/admin/imagenes/:nombre
-   Eliminar una imagen subida desde administración.
+   Eliminar una imagen de la biblioteca que no esté asignada.
    =============================================== */
 
 router.delete("/:nombre", async (req, res) => {
-  
- // Solo permitimos eliminar imágenes generadas
-  // por nuestro sistema de subida.
-  
+  // Se admiten nombres de la biblioteca, no solo los generados al subir archivos.
   const nombre = req.params.nombre;
 
   // Permitimos imágenes de la biblioteca,

@@ -21,7 +21,8 @@ import chatRoutes from "./routes/chatRoutes.js";
 // Creamos la aplicación Express.
 const app = express();
 
-// Webhook de Stripe.
+// Stripe verifica la firma sobre el cuerpo original. Esta ruta debe recibirlo
+// antes de que express.json lo convierta en un objeto.
 app.post(
   "/api/stripe/webhook",
   express.raw({ type: "application/json" }),
@@ -56,6 +57,7 @@ app.use("/api/pedidos", pedidosRoutes);
 // API de autenticación de usuarios.
 app.use("/api/auth", authRoutes);
 
+// Este router atiende las rutas de recuperación antes de recuperacionRoutes.
 app.use("/api/auth", passwordRecoveryRoutes);
 
 // API de direcciones del usuario autenticado.
@@ -69,6 +71,8 @@ app.use("/api/admin/usuarios", adminUsuariosRoutes);
 
 app.use("/api/admin/imagenes", adminImagenesRoutes);
 
+// El orden es significativo: este router también declara GET /categorias
+// y responde antes del listado del router de categorías registrado después.
 app.use("/api/admin", adminProductosRoutes);
 
 app.use("/api/admin/categorias", adminCategoriasRoutes);

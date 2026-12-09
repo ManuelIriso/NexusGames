@@ -93,8 +93,8 @@ function AdminImages() {
       setProductos(listaProductos);
 
       if (!listaImagenes.some((img) => img.ruta === imagenElegida)) {
-  setImagenElegida("");
-}
+        setImagenElegida("");
+      }
     } catch (errorCarga) {
       setError(errorCarga.message);
     } finally {
@@ -226,9 +226,9 @@ function AdminImages() {
 
       setImagenes(listaImagenes);
 
-     setImagenElegida((actual) =>
-  actual === imagen.ruta ? "" : actual
-);
+      setImagenElegida((actual) =>
+        actual === imagen.ruta ? "" : actual
+      );
 
       setMensaje("Imagen eliminada correctamente.");
 
@@ -238,15 +238,14 @@ function AdminImages() {
       setOcupado(false);
     }
   }
-const imagenSeleccionada = imagenes.find(
-  (imagen) => imagen.ruta === imagenElegida
-);
 
+  const imagenSeleccionada = imagenes.find(
+    (imagen) => imagen.ruta === imagenElegida
+  );
 
-
-const imagenEnUso = productos.some(
-  (producto) => producto.imagen === imagenElegida
-);
+  const imagenEnUso = productos.some(
+    (producto) => producto.imagen === imagenElegida
+  );
 
   const productoSeleccionado = productos.find(
     (producto) => String(producto.id) === productoId
