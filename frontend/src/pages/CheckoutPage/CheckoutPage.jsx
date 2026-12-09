@@ -15,6 +15,9 @@ import PaymentOptions from "../../components/PaymentOptions/PaymentOptions";
 import OrderConfirmation from "../../components/OrderConfirmation/OrderConfirmation";
 import TransferInstructions from "../../components/TransferInstructions/TransferInstructions";
 
+// Coincide con la validación de pedidosRoutes.js y con pedidos.direccion.
+const MAXIMO_DIRECCION = 255;
+
 // Adapta una dirección guardada al formulario de pedido. Si el destinatario
 // difiere del titular, interpreta la primera palabra como nombre y el resto
 // como apellidos; comprueba campos obligatorios y el formato del código postal.
@@ -41,6 +44,7 @@ function clienteDesdeDireccion(usuario, direccion) {
       : partesNombre.slice(1).join(" "),
     email: String(usuario.email || "").trim(),
     telefono: String(usuario.telefono || "").trim(),
+    // La calle guardada ya contiene los detalles de entrega que añadió el usuario.
     direccion: String(direccion.calle || "").trim(),
     codigoPostal: String(direccion.codigoPostal || "").trim(),
     ciudad: String(direccion.ciudad || "").trim(),
@@ -456,6 +460,14 @@ function CheckoutPage({
       return;
     }
 
+    // Las direcciones guardadas no pasan por el formulario manual.
+    if (datosClienteParaPedido.direccion.length > MAXIMO_DIRECCION) {
+      setErrorPedido(
+        `La dirección de entrega debe tener como máximo ${MAXIMO_DIRECCION} caracteres. Corrígela en Mi perfil o introduce otra dirección.`,
+      );
+      return;
+    }
+
     setEnviandoPedido(true);
     setErrorPedido("");
 
@@ -495,8 +507,8 @@ function CheckoutPage({
         }
       }
 
-      // Se envían estos campos explícitos: país, dirección adicional y notas
-      // del formulario no se incluyen actualmente en la petición.
+      // Ambos métodos envían la misma dirección completa. El país se muestra
+      // en el checkout como destino fijo y no forma parte del pedido.
       const datosPedido = {
         cliente: {
           nombre: datosCliente.nombre,
@@ -504,10 +516,7 @@ function CheckoutPage({
           email: datosCliente.email,
           telefono: datosCliente.telefono || "",
 
-          direccion:
-            datosCliente.direccion ??
-            datosCliente.calle ??
-            "",
+          direccion: datosCliente.direccion,
 
           codigoPostal: datosCliente.codigoPostal,
 
@@ -594,9 +603,11 @@ function CheckoutPage({
           };
         });
 
+      // La respuesta de transferencia confirma el registro y devuelve sus
+      // importes. La dirección que mostramos es la enviada en esa petición.
       const nuevoPedido = {
         id: pedidoServidor.id,
-        cliente: { ...datosCliente },
+        cliente: datosPedido.cliente,
         productos: productosConfirmados,
         tipoEnvio,
         metodoPago,
@@ -803,6 +814,7 @@ function CheckoutPage({
                       {usuarioAutenticado !== null && (
                         <section aria-label="Dirección de entrega">
                           <h2>Dirección de entrega</h2>
+                          {modoDireccion === "guardada" && <p>País: España</p>}
 
                           {cargandoDirecciones ? (
                             <p role="status">
@@ -973,6 +985,7 @@ function CheckoutPage({
                           <CheckoutForm
                             key={`${usuarioAutenticado?.id ?? "invitado"}-${modoDireccion}`}
                             onDatosValidados={setDatosClienteConfirmados}
+                            maximoDireccion={MAXIMO_DIRECCION}
                           />
 
                           {datosClienteConfirmados && (

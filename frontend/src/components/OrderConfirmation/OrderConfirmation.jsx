@@ -76,21 +76,14 @@ function OrderConfirmation({ pedido }) {
 
           <h4>Dirección de envío</h4>
 
-          <p>{cliente.direccion ?? cliente.calle}</p>
-
-          {cliente.direccionAdicional && (
-            <p>{cliente.direccionAdicional}</p>
-          )}
+          <p>{cliente.direccion}</p>
 
           <p>
             {cliente.codigoPostal}{" "}
-            {cliente.localidad || cliente.ciudad}
+            {cliente.ciudad}
           </p>
 
-          <p>
-            {cliente.provincia}
-            {cliente.pais ? `, ${cliente.pais}` : ""}
-          </p>
+          <p>{cliente.provincia}</p>
         </article>
 
         {/* Opciones elegidas durante el checkout */}
@@ -129,14 +122,6 @@ function OrderConfirmation({ pedido }) {
                 ? "Pendiente de pago"
                 : "No verificado"}
           </p>
-
-          {/* Mostramos las notas solamente si existen */}
-          {cliente.notas && (
-            <>
-              <h4>Notas del pedido</h4>
-              <p>{cliente.notas}</p>
-            </>
-          )}
         </article>
       </div>
 

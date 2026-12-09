@@ -51,7 +51,8 @@ function validarStock(valor) {
   return stock;
 }
 
-// Normaliza la ficha y aplica los límites que el servidor necesita incluso si se omite el formulario de React.
+// Normaliza los campos de la ficha y aplica los límites en el servidor aunque
+// se omita el formulario de React. El stock se valida en las rutas que lo escriben.
 function validarProducto(body) {
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     throw crearError("Faltan los datos del producto.");
@@ -84,7 +85,6 @@ function validarProducto(body) {
   }
 
   const categoriaId = validarId(body.categoria_id);
-  const stock = validarStock(body.stock);
   const precio = Number(body.precio);
 
   if (
@@ -110,7 +110,6 @@ function validarProducto(body) {
     imagen,
     categoriaId,
     precio: Number(precio.toFixed(2)),
-    stock,
     activo: body.activo,
   };
 }
@@ -229,12 +228,13 @@ router.get("/productos", async (req, res) => {
 
 // ==================================================
 // POST /api/admin/productos
-// Añadir un nuevo producto.
+// Añadir un nuevo producto con su stock inicial.
 // ==================================================
 
 router.post("/productos", async (req, res) => {
   try {
     const datos = validarProducto(req.body);
+    const stock = validarStock(req.body.stock);
 
     await comprobarCategoria(datos.categoriaId);
 
@@ -253,7 +253,7 @@ router.post("/productos", async (req, res) => {
         datos.descripcion,
         datos.precio,
         datos.imagen,
-        datos.stock,
+        stock,
         datos.categoriaId,
         datos.activo,
       ],
@@ -273,7 +273,8 @@ router.post("/productos", async (req, res) => {
 // Modificar los datos de un producto.
 // ==================================================
 
-// Actualiza los campos de la ficha, incluido el stock enviado por el formulario. La edición puede escribir una cantidad anterior a una compra concurrente.
+// Actualiza la ficha sin escribir existencias, aunque la petición incluya stock.
+// Así se conserva cualquier descuento realizado mientras la ficha estaba abierta.
 router.put("/productos/:id", async (req, res) => {
   try {
     const id = validarId(req.params.id);
@@ -287,7 +288,6 @@ router.put("/productos/:id", async (req, res) => {
            descripcion = ?,
            precio = ?,
            imagen = ?,
-           stock = ?,
            categoria_id = ?,
            activo = ?
        WHERE id = ?`,
@@ -296,7 +296,6 @@ router.put("/productos/:id", async (req, res) => {
         datos.descripcion,
         datos.precio,
         datos.imagen,
-        datos.stock,
         datos.categoriaId,
         datos.activo,
         id,

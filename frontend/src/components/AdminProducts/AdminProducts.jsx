@@ -116,7 +116,6 @@ function AdminProducts({ modo = "productos" }) {
       descripcion: producto.descripcion || "",
       precio: String(producto.precio),
       imagen: producto.imagen,
-      stock: String(producto.stock),
       categoria_id: String(producto.categoria_id),
       activo: Boolean(producto.activo),
     });
@@ -137,7 +136,8 @@ function AdminProducts({ modo = "productos" }) {
     setError("");
   }
 
-  // Envía la ficha por POST para crear o por PUT para editar y actualiza la lista después de guardar.
+  // Envía el stock inicial solo en el POST. El PUT guarda la ficha sin llevar
+  // una cantidad antigua de existencias. Tras guardar, actualiza el listado.
   async function guardarProducto(evento) {
     evento.preventDefault();
 
@@ -152,7 +152,6 @@ function AdminProducts({ modo = "productos" }) {
       descripcion: formulario.descripcion,
       precio: Number(formulario.precio),
       imagen: formulario.imagen,
-      stock: Number(formulario.stock),
       categoria_id: Number(formulario.categoria_id),
       activo: formulario.activo,
     };
@@ -172,7 +171,7 @@ function AdminProducts({ modo = "productos" }) {
           headers: {
             "Content-Type": "application/json",
           },
-          body: JSON.stringify(datos),
+          body: JSON.stringify({ ...datos, stock: Number(formulario.stock) }),
         });
       }
 
@@ -422,20 +421,22 @@ function AdminProducts({ modo = "productos" }) {
                 />
               </label>
 
-              <label>
-                Stock
-                <input
-                  name="stock"
-                  type="number"
-                  min="0"
-                  max="100000"
-                  step="1"
-                  value={formulario.stock}
-                  onChange={cambiarCampo}
-                  required
-                  disabled={ocupado}
-                />
-              </label>
+              {idEditando === null && (
+                <label>
+                  Stock inicial
+                  <input
+                    name="stock"
+                    type="number"
+                    min="0"
+                    max="100000"
+                    step="1"
+                    value={formulario.stock}
+                    onChange={cambiarCampo}
+                    required
+                    disabled={ocupado}
+                  />
+                </label>
+              )}
 
               <label className="admin-productos-ancho">
                 Ruta de la imagen

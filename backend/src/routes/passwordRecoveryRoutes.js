@@ -92,6 +92,71 @@ function crearTransporte() {
 // POST /api/auth/solicitar-recuperacion
 // ================================================
 
+// Serializa la admisión por cuenta. El límite se comprueba antes de borrar
+// enlaces y el reemplazo se confirma en una sola transacción.
+async function registrarSolicitud(correo, tokenHash) {
+  const conexion = await pool.getConnection();
+
+  try {
+    await conexion.beginTransaction();
+
+    const [filas] = await conexion.execute(
+      `SELECT id, password_hash
+       FROM usuarios
+       WHERE email = ?
+       LIMIT 1
+       FOR UPDATE`,
+      [correo],
+    );
+
+    const usuario = filas[0];
+
+    // Las cuentas sin contraseña local reciben la misma respuesta genérica.
+    if (!usuario?.password_hash) {
+      await conexion.rollback();
+      return false;
+    }
+
+    // Consultamos el enlace más reciente después de bloquear la cuenta.
+    // Si aún se aplica el límite, dejamos intactos todos sus enlaces.
+    const [solicitudes] = await conexion.execute(
+      `SELECT creado_en > DATE_SUB(CURRENT_TIMESTAMP(), INTERVAL 2 MINUTE) AS reciente
+       FROM recuperaciones_contrasena
+       WHERE usuario_id = ?
+       ORDER BY creado_en DESC
+       LIMIT 1`,
+      [usuario.id],
+    );
+    const anterior = solicitudes[0];
+
+    if (anterior?.reciente) {
+      await conexion.rollback();
+      return false;
+    }
+
+    if (anterior) {
+      await conexion.execute(
+        `DELETE FROM recuperaciones_contrasena WHERE usuario_id = ?`,
+        [usuario.id],
+      );
+    }
+
+    await conexion.execute(
+      `INSERT INTO recuperaciones_contrasena (usuario_id, token_hash, expira_en)
+       VALUES (?, ?, DATE_ADD(UTC_TIMESTAMP(), INTERVAL 30 MINUTE))`,
+      [usuario.id, tokenHash],
+    );
+
+    await conexion.commit();
+    return true;
+  } catch (error) {
+    await conexion.rollback().catch(() => {});
+    throw error;
+  } finally {
+    conexion.release();
+  }
+}
+
 // Recibe el correo, busca la cuenta y registra en recuperaciones_contrasena el hash del token y su caducidad antes de intentar el envío.
 router.post("/solicitar-recuperacion", limitarSolicitudes, async (req, res) => {
   const correo =
@@ -117,8 +182,8 @@ router.post("/solicitar-recuperacion", limitarSolicitudes, async (req, res) => {
   // si existe una cuenta con el correo introducido.
   try {
     await transporte.verify();
-  } catch (error) {
-    console.error("Error de conexión SMTP:", error);
+  } catch {
+    console.error("Error de conexión SMTP en recuperación.");
 
     return res.status(503).json({
       error: "El servicio de correo no está disponible en este momento.",
@@ -126,74 +191,22 @@ router.post("/solicitar-recuperacion", limitarSolicitudes, async (req, res) => {
   }
 
   try {
-    const [filas] = await pool.execute(
-      `SELECT id, password_hash
-         FROM usuarios
-         WHERE email = ?
-         LIMIT 1`,
-      [correo],
-    );
-
-    const usuario = filas[0];
-
-    // No revelamos si el correo está registrado.
-    // Las cuentas exclusivas de Google no utilizan
-    // contraseña local.
-    if (!usuario?.password_hash) {
-      return res.json({
-        mensaje: RESPUESTA_GENERICA,
-      });
-    }
-
-    // Evitamos enviar varios correos seguidos
-    // a la misma cuenta.
-    const [recientes] = await pool.execute(
-      `SELECT token_hash
-   FROM recuperaciones_contrasena
-   WHERE usuario_id = ?
-     AND creado_en >
-       DATE_SUB(UTC_TIMESTAMP(), INTERVAL 2 MINUTE)
-   LIMIT 1`,
-      [usuario.id],
-    );
-
-    if (recientes.length > 0) {
-      return res.json({
-        mensaje: RESPUESTA_GENERICA,
-      });
-    }
-
     // Token aleatorio de 32 bytes.
     const token = randomBytes(32).toString("hex");
 
     // Guardamos únicamente su hash.
     const tokenHash = createHash("sha256").update(token).digest("hex");
 
-    // Esta eliminación utiliza el hash recién generado; no revoca los enlaces
-    // anteriores del usuario. La revocación se realiza al restablecer la clave.
-    await pool.execute(
-      `DELETE FROM recuperaciones_contrasena
-   WHERE token_hash = ?`,
-      [tokenHash],
-    );
-
-    await pool.execute(
-      `INSERT INTO recuperaciones_contrasena
-     (usuario_id, token_hash, creado_en, expira_en)
-   VALUES (
-     ?, ?,
-     UTC_TIMESTAMP(),
-     DATE_ADD(UTC_TIMESTAMP(), INTERVAL 30 MINUTE)
-   )`,
-      [usuario.id, tokenHash],
-    );
-
     // Construimos el enlace para React.
     const enlace = new URL("/restablecer-contrasena", process.env.FRONTEND_URL);
 
     enlace.searchParams.set("token", token);
 
-    // Enviamos el correo.
+    if (!(await registrarSolicitud(correo, tokenHash))) {
+      return res.json({ mensaje: RESPUESTA_GENERICA });
+    }
+
+    // El envío comienza después de confirmar y liberar la conexión de MySQL.
     try {
       await transporte.sendMail({
         from: process.env.SMTP_FROM,
@@ -205,16 +218,19 @@ router.post("/solicitar-recuperacion", limitarSolicitudes, async (req, res) => {
           "El enlace caduca en 30 minutos y solo puede utilizarse una vez.\n" +
           "Si no solicitaste este cambio, ignora el mensaje.",
       });
-    } catch (error) {
-      console.error("Error al enviar el correo de recuperación:", error);
+    } catch {
+      console.error("Error al enviar el correo de recuperación.");
 
-      // Se intenta limpiar el enlace tras el fallo de envío, pero resultado
-      // no está definido en este ámbito (incidencia NG-B03 pendiente).
-      await pool.execute(
-        `DELETE FROM recuperaciones_contrasena
-           WHERE id = ?`,
-        [resultado.insertId],
-      );
+      // El hash único identifica este intento aunque otra solicitud lo haya
+      // reemplazado. La limpieza nunca restaura los enlaces anteriores.
+      try {
+        await pool.execute(
+          `DELETE FROM recuperaciones_contrasena WHERE token_hash = ?`,
+          [tokenHash],
+        );
+      } catch {
+        console.error("No se pudo limpiar la solicitud de recuperación fallida.");
+      }
     }
 
     // Misma respuesta para correos existentes
@@ -222,8 +238,8 @@ router.post("/solicitar-recuperacion", limitarSolicitudes, async (req, res) => {
     return res.json({
       mensaje: RESPUESTA_GENERICA,
     });
-  } catch (error) {
-    console.error("Error al solicitar recuperación:", error);
+  } catch {
+    console.error("Error al solicitar recuperación.");
 
     return res.status(500).json({
       error: "No se pudo tramitar la solicitud. Inténtalo de nuevo.",
@@ -264,32 +280,46 @@ router.post(
     let conexion;
 
     try {
-      conexion = await pool.getConnection();
-
-      // El bloqueo de la fila de recuperación coordina intentos sobre el mismo enlace.
-      // El commit agrupa el nuevo hash de usuarios y la eliminación de sesiones y enlaces de recuperación.
-      await conexion.beginTransaction();
-
-      // Bloqueamos el registro mientras se utiliza
-      // para impedir dos restablecimientos simultáneos.
-      const [filas] = await conexion.execute(
-        `SELECT
-     r.token_hash,
-     u.id AS usuarioId,
-     u.password_hash AS passwordHash
-   FROM recuperaciones_contrasena r
-   INNER JOIN usuarios u
-     ON u.id = r.usuario_id
-   WHERE r.token_hash = ?
-     AND r.expira_en > UTC_TIMESTAMP()
-   LIMIT 1
-   FOR UPDATE`,
+      // Localiza al titular sin bloquear el enlace. Dentro de la transacción
+      // se volverá a comprobar que ese mismo enlace continúa vigente.
+      const [solicitudes] = await pool.execute(
+        `SELECT usuario_id FROM recuperaciones_contrasena WHERE token_hash = ?`,
         [tokenHash],
       );
+      const solicitud = solicitudes[0];
 
+      if (!solicitud) {
+        return res.status(400).json({
+          error: "El enlace no es válido o ha caducado. Solicita otro.",
+        });
+      }
+
+      conexion = await pool.getConnection();
+
+      // Usa el mismo orden de bloqueo que la emisión: primero la cuenta y
+      // después el enlace. El commit agrupa contraseña, sesiones y enlaces.
+      await conexion.beginTransaction();
+
+      const [filas] = await conexion.execute(
+        `SELECT id AS usuarioId, password_hash AS passwordHash
+         FROM usuarios
+         WHERE id = ?
+         FOR UPDATE`,
+        [solicitud.usuario_id],
+      );
       const usuario = filas[0];
 
-      if (!usuario?.passwordHash) {
+      const [enlaces] = await conexion.execute(
+        `SELECT token_hash
+         FROM recuperaciones_contrasena
+         WHERE token_hash = ?
+           AND usuario_id = ?
+           AND expira_en > UTC_TIMESTAMP()
+         FOR UPDATE`,
+        [tokenHash, solicitud.usuario_id],
+      );
+
+      if (!usuario?.passwordHash || enlaces.length === 0) {
         await conexion.rollback();
 
         return res.status(400).json({
@@ -345,12 +375,12 @@ router.post(
       return res.json({
         mensaje: "Contraseña actualizada. Ya puedes iniciar sesión.",
       });
-    } catch (error) {
+    } catch {
       if (conexion) {
         await conexion.rollback().catch(() => {});
       }
 
-      console.error("Error al restablecer contraseña:", error);
+      console.error("Error al restablecer contraseña.");
 
       return res.status(500).json({
         error: "No se pudo restablecer la contraseña.",

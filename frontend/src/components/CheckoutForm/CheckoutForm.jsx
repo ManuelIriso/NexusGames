@@ -6,19 +6,17 @@ import "./CheckoutForm.css";
 // Recibimos una función del componente padre.
 // La utilizaremos para comunicarle los datos del cliente.
 
-function CheckoutForm({ onDatosValidados }) {
+function CheckoutForm({ onDatosValidados, maximoDireccion }) {
   const [datosCliente, setDatosCliente] = useState({
     nombre: "",
     email: "",
     telefono: "",
     apellidos: "",
-    pais: "España",
     direccion: "",
     direccionAdicional: "",
     localidad: "",
     provincia: "",
     codigoPostal: "",
-    notas: "",
   });
 
   // Guardamos el mensaje de error que queremos mostrar.
@@ -59,7 +57,6 @@ function CheckoutForm({ onDatosValidados }) {
       "nombre",
       "apellidos",
       "email",
-      "pais",
       "direccion",
       "localidad",
       "provincia",
@@ -82,16 +79,27 @@ function CheckoutForm({ onDatosValidados }) {
       return;
     }
 
-    // Si la dirección es española, comprobamos que
-    // el código postal tenga exactamente cinco dígitos.
-    if (
-      datosLimpios.pais.toLowerCase() === "españa" &&
-      !/^\d{5}$/.test(datosLimpios.codigoPostal)
-    ) {
+    // Los envíos se realizan en España y el código postal debe tener cinco dígitos.
+    if (!/^\d{5}$/.test(datosLimpios.codigoPostal)) {
       setErrorValidacion(
         "El código postal español debe contener cinco dígitos.",
       );
 
+      onDatosValidados(null);
+      return;
+    }
+
+    // El pedido almacena una sola línea de dirección. Añadimos el detalle
+    // manual antes de comprobar el límite, contando también el separador.
+    const { direccionAdicional, ...cliente } = datosLimpios;
+    cliente.direccion = [cliente.direccion, direccionAdicional]
+      .filter(Boolean)
+      .join(", ");
+
+    if (cliente.direccion.length > maximoDireccion) {
+      setErrorValidacion(
+        `La dirección y su información adicional deben sumar como máximo ${maximoDireccion} caracteres, incluido el separador.`,
+      );
       onDatosValidados(null);
       return;
     }
@@ -102,7 +110,7 @@ function CheckoutForm({ onDatosValidados }) {
 
     // Enviamos los datos comprobados al componente padre.
     // Todavía no guardamos nada en la base de datos.
-    onDatosValidados(datosLimpios);
+    onDatosValidados(cliente);
   }
 
   return (
@@ -167,11 +175,8 @@ function CheckoutForm({ onDatosValidados }) {
         <input
           type="text"
           id="cliente-pais"
-          name="pais"
-          value={datosCliente.pais}
-          onChange={manejarCambio}
-          autoComplete="country-name"
-          required
+          value="España"
+          readOnly
         />
       </div>
 
@@ -239,20 +244,6 @@ function CheckoutForm({ onDatosValidados }) {
           onChange={manejarCambio}
           autoComplete="postal-code"
           required
-        />
-      </div>
-
-      <h2>Información adicional</h2>
-
-      <div className="checkout-campo">
-        <label htmlFor="cliente-notas">Notas del pedido (opcional)</label>
-        <textarea
-          id="cliente-notas"
-          name="notas"
-          value={datosCliente.notas}
-          onChange={manejarCambio}
-          placeholder="Indicaciones para la entrega..."
-          rows="4"
         />
       </div>
 
