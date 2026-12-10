@@ -171,23 +171,7 @@ router.use(async (req, res, next) => {
   }
 });
 
-// ==================================================
-// GET /api/admin/categorias
-// ==================================================
-
-router.get("/categorias", async (req, res) => {
-  try {
-    const [categorias] = await pool.execute(
-      `SELECT id, nombre
-       FROM categorias
-       ORDER BY nombre`,
-    );
-
-    res.json(categorias);
-  } catch (error) {
-    responderError(res, error);
-  }
-});
+// El listado de categorías para los formularios se atiende en adminCategoriesRoutes.js.
 
 // ==================================================
 // GET /api/admin/productos

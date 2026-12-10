@@ -17,16 +17,10 @@ const consultasPorIp = new Map();
 let fechaCuota = "";
 let consultasDiarias = 0;
 
-// Cuenta las solicitudes admitidas antes de validar su contenido o llamar a
-// Gemini. El día se calcula en UTC; no representa la cuota real del proveedor.
+// Protege por IP antes de validar el contenido: las peticiones inválidas
+// también cuentan, pero no consumen el presupuesto diario de Gemini.
 function limitarConsultas(req, res, next) {
   const ahora = Date.now();
-  const fechaActual = new Date().toISOString().slice(0, 10);
-
-  if (fechaActual !== fechaCuota) {
-    fechaCuota = fechaActual;
-    consultasDiarias = 0;
-  }
 
   // Eliminamos los registros que ya han caducado.
   for (const [ip, registro] of consultasPorIp) {
@@ -48,14 +42,7 @@ function limitarConsultas(req, res, next) {
     });
   }
 
-  if (consultasDiarias >= MAX_PREGUNTAS_DIA) {
-    return res.status(429).json({
-      error: "El asistente ha alcanzado su límite diario de consultas.",
-    });
-  }
-
   registro.cantidad++;
-  consultasDiarias++;
 
   consultasPorIp.set(ip, registro);
 
@@ -159,9 +146,9 @@ router.post("/", limitarConsultas, async (req, res) => {
       ${JSON.stringify(catalogo)}
     `;
 
-    // Enviamos la pregunta y el contexto a Gemini.
+    // Preparamos todos los parámetros antes de reservar una consulta diaria.
     // @google/genai recibe las instrucciones por separado del historial y la pregunta. La configuración fija un máximo de 500 tokens para la salida.
-    const respuesta = await ai.models.generateContent({
+    const consulta = {
       model: process.env.GEMINI_MODEL,
       contents: JSON.stringify({
         historial: historialSeguro,
@@ -172,7 +159,27 @@ router.post("/", limitarConsultas, async (req, res) => {
         maxOutputTokens: 500,
         temperature: 0.4,
       },
-    });
+    };
+
+    // Presupuesto interno de Nexus Games, independiente de la cuota de Google.
+    // Conservamos el reinicio por día UTC y los contadores en memoria.
+    const fechaActual = new Date().toISOString().slice(0, 10);
+
+    if (fechaActual !== fechaCuota) {
+      fechaCuota = fechaActual;
+      consultasDiarias = 0;
+    }
+
+    // Comprobar y reservar sin await evita superar el límite en este proceso.
+    if (consultasDiarias >= MAX_PREGUNTAS_DIA) {
+      return res.status(429).json({
+        error: "El asistente ha alcanzado su límite diario de consultas.",
+      });
+    }
+
+    consultasDiarias++;
+    // Una llamada iniciada conserva la unidad aunque falle: Google podría contarla.
+    const respuesta = await ai.models.generateContent(consulta);
 
     // React recibe el texto en respuesta. Una salida vacía se trata como 502 y el agotamiento de cuota del proveedor se representa con 429.
     const texto = respuesta.text?.trim();

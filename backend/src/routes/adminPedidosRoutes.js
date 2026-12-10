@@ -14,6 +14,15 @@ const ESTADOS = [
   "cancelado",
 ];
 
+// Avances permitidos; entregado y cancelado son estados finales.
+const TRANSICIONES = {
+  pendiente: ["en preparación", "cancelado"],
+  "en preparación": ["enviado", "cancelado"],
+  enviado: ["entregado"],
+  entregado: [],
+  cancelado: [],
+};
+
 // ==============================================
 // SEGURIDAD: SOLO ADMINISTRADORES
 // ==============================================
@@ -213,15 +222,22 @@ router.patch("/:id/estado", async (req, res) => {
       pedido.estado,
     ).toLowerCase();
 
-    // No permitimos reactivar pedidos cancelados.
-    if (
-      estadoAnterior === "cancelado" &&
-      estado !== "cancelado"
-    ) {
+    // Bajo el bloqueo, repetir el estado no escribe ni repone existencias.
+    if (estado === estadoAnterior) {
+      await conexion.commit();
+
+      return res.json({
+        mensaje: "El pedido ya estaba en el estado solicitado.",
+        pedido: { id, estado },
+      });
+    }
+
+    // Validamos el estado vigente de MySQL, nunca el supuesto por la pantalla.
+    if (!TRANSICIONES[estadoAnterior]?.includes(estado)) {
       await conexion.rollback();
 
       return res.status(409).json({
-        error: "No se puede reactivar un pedido cancelado.",
+        error: `No se puede cambiar el pedido de ${estadoAnterior} a ${estado}.`,
       });
     }
 
@@ -240,9 +256,9 @@ router.patch("/:id/estado", async (req, res) => {
       });
     }
 
-    // La fila del pedido está bloqueada: una segunda cancelación no repone
-    // unidades otra vez. Actualmente se admite cancelar desde cualquier estado
-    // no cancelado; esta operación no solicita reembolsos a Stripe.
+    // Solo una cancelación válida desde pendiente o en preparación repone stock.
+    // El bloqueo y la salida anterior evitan reposiciones duplicadas.
+    // No modificamos el pago ni solicitamos reembolsos a Stripe.
     if (
       estado === "cancelado" &&
       estadoAnterior !== "cancelado"

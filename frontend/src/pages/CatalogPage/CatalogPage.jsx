@@ -13,9 +13,16 @@ import { useState } from "react";
 import { SlidersHorizontal } from "lucide-react";
 
 // Página utilizada para mostrar una categoría concreta.
-// Recibimos la categoría, el título, los productos
+// Recibimos la categoría, el título, los productos, los estados de carga y error
 // y la función que añade productos al carrito.
-function CatalogPage({ categoria, titulo, productos, agregarAlCarrito }) {
+function CatalogPage({
+  categoria,
+  titulo,
+  productos,
+  cargandoProductos,
+  errorProductos,
+  agregarAlCarrito,
+}) {
   // Filtramos los productos según la categoría recibida.
   // filter() devuelve un nuevo array con los productos
   // que cumplen la condición, sin modificar el original.
@@ -59,6 +66,18 @@ function CatalogPage({ categoria, titulo, productos, agregarAlCarrito }) {
 
   // Si el valor es "original", no aplicamos ninguna ordenación.
   // Se conserva el orden que tienen los productos en el catálogo.
+
+  // Distinguimos la espera y el fallo de una categoría realmente vacía.
+  // Los estados del buscador se conservan mientras se actualiza el catálogo.
+  if (cargandoProductos || errorProductos) {
+    return (
+      <div className="pagina-catalogo">
+        <p role={cargandoProductos ? "status" : "alert"}>
+          {cargandoProductos ? "Cargando productos..." : errorProductos}
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="pagina-catalogo">

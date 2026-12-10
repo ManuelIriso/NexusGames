@@ -11,3 +11,39 @@ dist/
 
 # Archivos de registro
 *.log
+
+# Claves privadas y contenedores de certificados privados
+*.key
+*.pem
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa
+id_ecdsa
+id_ed25519
+
+# Temporales y copias de edición
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+*.bak
+*.orig
+
+# Directorios reservados exclusivamente para respaldos privados
+backups/
+respaldos/
+copias_privadas/
+mysql-backups/
+
+# Volcados privados identificables; los SQL de instalación siguen disponibles
+dump*.sql
+dump*.sql.gz
+backup*.sql
+backup*.sql.gz
+*_backup.sql
+*_backup.sql.gz
+mysqldump*.sql
+mysqldump*.sql.gz

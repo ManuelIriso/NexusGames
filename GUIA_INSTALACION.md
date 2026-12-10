@@ -1,6 +1,6 @@
 # Guía de instalación de Nexus Games
 
-Esta guía prepara una instalación local desde una copia nueva del proyecto. Los comandos usan PowerShell en Windows. Los ejemplos reservan el puerto 3000 para Express, el 5173 para Vite y el 33384 para MySQL. Deben estar libres antes de empezar. Usa datos y credenciales de demostración.
+Esta guía prepara una instalación local desde una copia nueva del proyecto. Los comandos usan PowerShell en Windows. Los ejemplos reservan el puerto 3000 para Express, el 5173 para Vite, el 3307 para MySQL con Compose (Adminer en 8080) y el 33384 para MySQL en un contenedor independiente. Deben estar libres antes de empezar. Usa datos y credenciales de demostración.
 
 ## 1. Requisitos y código fuente
 
@@ -31,7 +31,7 @@ Los tres directorios tienen un `package-lock.json` en formato 3 y sus dependenci
 |---|---|
 | Raíz | `@google/genai` 3.7.0, requiere Node ≥22 |
 | `backend` | Express 5.3.0, mysql2 3.24.6, Stripe 23.2.0, Nodemailer 10.6.2 y Google Auth Library 11.3.4. Esta última requiere Node ≥22 |
-| `frontend` | React 19.3.1, React Router 8.5.1, Vite 8.3.4 y ESLint 10.13.0. React Router requiere Node ≥22.22.0 y Node 24 también satisface los requisitos declarados de Vite y ESLint |
+| `frontend` | React 19.3.1, React Router 8.5.1, Vite 8.3.4 y ESLint 10.16.0. React Router requiere Node ≥22.22.0 y Node 24 también satisface los requisitos declarados de Vite y ESLint |
 
 Desde la raíz de `NexusGames`, ejecuta cada instalación en orden. Si alguna falla, detén la instalación y revisa ese paso antes de continuar.
 
@@ -44,7 +44,69 @@ npm.cmd ci
 Set-Location ..
 ```
 
-## 3. Crear una instancia MySQL e importar los scripts
+## 3. Elegir un procedimiento de MySQL
+
+No mezclar puertos, usuarios ni volúmenes. El procedimiento B conserva la instalación aislada verificada anteriormente. La nueva inicialización automática de A se ha revisado estáticamente, pero **todavía no se ha probado funcionalmente**.
+
+| Procedimiento | Puerto MySQL del equipo | Usuario de ejemplo | Datos | Adminer |
+|---|---|---|---|---|
+| A: Compose local | 3307 | `nexusapp` | Volumen `mysql_datos` del proyecto Compose | `http://localhost:8080` |
+| B: contenedor independiente | 33384 | `nexus_app` | Volumen nuevo `${ngMysql}-datos` | No se crea Adminer |
+
+### Preparar las plantillas en una copia nueva
+
+Desde la raíz, copiar únicamente si el destino no existe. No sustituir los archivos privados de instalaciones actuales.
+
+```powershell
+if (-not (Test-Path -LiteralPath .\backend\.env)) {
+    Copy-Item -LiteralPath .\backend\.env.example -Destination .\backend\.env
+}
+if (-not (Test-Path -LiteralPath .\frontend\.env.local)) {
+    Copy-Item -LiteralPath .\frontend\.env.example -Destination .\frontend\.env.local
+}
+```
+
+Editar localmente `backend/.env`: reemplazar los dos marcadores de contraseña por claves nuevas, distintas y privadas. Las integraciones opcionales quedan vacías hasta configurarlas. `frontend/.env.local` es el nombre usado para la configuración local de Vite; solo contiene el ID público opcional de Google. No colocar secretos en variables `VITE_`.
+
+### 3.A. Instalación local mediante Docker Compose
+
+La plantilla utiliza `DB_HOST=127.0.0.1`, `DB_PORT=3307`, `DB_USER=nexusapp` y `DB_NAME=nexusgames`. Compose obtiene `MYSQL_ROOT_PASSWORD`, `DB_USER` y `DB_PASSWORD` del entorno y de `backend/.env`; las variables exportadas en la terminal tienen precedencia. Usar una terminal sin valores antiguos que sustituyan esa configuración.
+
+`MYSQL_DATABASE` está fijada a `nexusgames` en Compose. El backend debe apuntar a esa misma base. En un volumen vacío, la imagen crea el usuario técnico con la contraseña configurada y permisos sobre esa base. Los SQL no crean credenciales: trabajan sobre la base seleccionada durante la inicialización de MySQL.
+
+```powershell
+Set-Location .\backend
+docker compose up -d
+docker compose ps
+docker compose logs --tail 40 mysql
+```
+
+Esperar a que MySQL termine su inicialización. La comprobación de salud verifica conectividad del servidor, no sustituye la comprobación de las nueve tablas y los seis productos. Adminer puede arrancar antes de que MySQL esté listo; en ese caso, esperar antes de iniciar sesión.
+
+Compose monta exclusivamente, en modo de solo lectura y en este orden:
+
+1. `database/01_esquema_definitivo.sql` → `/docker-entrypoint-initdb.d/01-esquema.sql`.
+2. `database/02_datos_demo.sql` → `/docker-entrypoint-initdb.d/02-datos-demo.sql`.
+
+**Solo se ejecutan automáticamente cuando el directorio de datos está vacío.** Un volumen existente conserva datos, usuarios y contraseñas; cambiar `.env` o los montajes no lo migra ni actualiza sus credenciales. Mantener el mismo nombre de proyecto Compose para acceder a la instalación habitual. No reinicializar ni eliminar volúmenes para arrancar una instalación existente.
+
+Acceso habitual a MySQL, desde `backend`:
+
+```powershell
+docker compose exec mysql mysql -u nexusapp -p nexusgames
+```
+
+Este comando corresponde a nuestra configuración habitual. El usuario y la base deben coincidir con `DB_USER` y `DB_NAME`; introducir la contraseña de ese usuario cuando se solicite. En Adminer, abrir `http://localhost:8080`, elegir MySQL, servidor `mysql`, usuario `nexusapp`, base `nexusgames` y la misma contraseña. `mysql` es el nombre del servicio dentro de Docker, no el host que utiliza el backend ejecutado en Windows.
+
+Volver a la raíz antes de seguir los comandos de las secciones posteriores:
+
+```powershell
+Set-Location ..
+```
+
+Si se eligió A, continuar en la sección 4; no ejecutar también B para preparar la misma instalación.
+
+### 3.B. Alternativa verificada: contenedor independiente en 33384
 
 Ejecuta estos pasos desde la raíz de la **copia nueva** de `NexusGames`. Para validar la instalación desde cero, usa este contenedor independiente con un nombre generado y un volumen nuevo. Mantén en la misma terminal la variable `$ngMysql` y conserva su valor para identificar el contenedor. El puerto MySQL solo se publica en la interfaz local. La imagen `mysql:8.4` puede descargarse si falta en el equipo.
 
@@ -73,11 +135,11 @@ docker exec -it $ngMysql sh -c 'mysql --user=root --password --default-character
 docker exec -it $ngMysql sh -c 'mysql --user=root --password --default-character-set=utf8mb4 --database=nexusgames < /tmp/nexus-demo.sql'
 ```
 
-Los únicos scripts para una instalación nueva son `01_esquema_definitivo.sql` y `02_datos_demo.sql`, en ese orden. `init.sql`, `01_autenticacion.sql`, `02_recuperacion.sql` y `recuperacion_contrasena.sql` quedan como antecedentes. `03_pagos_stripe.sql` era una migración para una base previa. Se conserva como referencia, al igual que `esquema_actual_revision.sql` cuando esté disponible.
+Los únicos scripts para una instalación nueva son `01_esquema_definitivo.sql` y `02_datos_demo.sql`, en ese orden. Los antecedentes `init.sql`, `01_autenticacion.sql`, `02_recuperacion.sql` y `recuperacion_contrasena.sql` se conservan en `backend/database/historicos/` y no se ejecutan. La clasificación y las precondiciones de migración están en [backend/database/README.md](backend/database/README.md). No se necesitan otros SQL ni volcados privados para instalar el proyecto.
 
 ## 4. Configurar y arrancar la tienda
 
-En la **copia nueva**, crea `backend/.env` con estos valores. Sustituye el marcador por la contraseña nueva de `nexus_app`. Guarda el archivo localmente y fuera del control de versiones. Conserva `PORT=3000` porque el proxy de Vite del repositorio reenvía `/api` a ese puerto.
+Usa `backend/.env`, creado desde la plantilla de la sección 3, sin sobrescribir configuraciones existentes. Para **A (Compose)** conserva `DB_PORT=3307`, `DB_USER=nexusapp` y la contraseña elegida para ese usuario. Para **B (contenedor independiente)** adapta ese archivo como en el ejemplo siguiente, con `DB_PORT=33384`, `DB_USER=nexus_app` y la contraseña elegida en 3.B. Conserva `PORT=3000` porque el proxy de Vite reenvía `/api` a ese puerto. No copies el ejemplo B sobre la configuración A. Guarda el archivo localmente y fuera del control de versiones.
 
 ```dotenv
 NODE_ENV=development
@@ -111,7 +173,7 @@ Abre `http://localhost:5173`. Usa ese mismo origen para la sesión y las integra
 ## 5. Crear un administrador de demostración
 
 1. Desde `http://localhost:5173/registro` crea una cuenta nueva con una contraseña privada y única. Puedes usar `admin-demo@example.test` como correo ficticio de ejemplo para acceso local.
-2. En la terminal de Docker, desde la raíz de `NexusGames`, entra al contenedor recién creado. La contraseña solicitada es la de `root`.
+2. Entra al cliente de la base elegida: para **A**, desde `backend`, usa `docker compose exec mysql mysql -u nexusapp -p nexusgames` con la contraseña de `nexusapp`. Para **B**, desde la raíz, usa el comando siguiente con la contraseña de `root`. No ejecutes ambas variantes.
 3. En el cliente MySQL, comprueba la base seleccionada y el usuario exacto antes de promoverlo. Sustituye el correo si elegiste otro. El cambio debe afectar a una sola cuenta.
 
 ```powershell
@@ -138,14 +200,16 @@ Reinicia el proceso correspondiente después de cambiar su archivo de entorno. U
 
   ```powershell
   stripe login
-  stripe listen --forward-to http://localhost:3000/api/stripe/webhook
+  stripe listen --events checkout.session.completed,checkout.session.async_payment_succeeded --forward-to http://localhost:3000/api/stripe/webhook
   ```
 
-- **Gemini.** Añade `GEMINI_API_KEY=CLAVE_PRIVADA_DE_GEMINI` y `GEMINI_MODEL=MODELO_DISPONIBLE_EN_TU_CUENTA` a `backend/.env`. Reinicia Express y prueba una consulta sobre los productos instalados. La integración consume cuota del proveedor.
+- **Gemini.** Añade `GEMINI_API_KEY=CLAVE_PRIVADA_DE_GEMINI` y `GEMINI_MODEL=MODELO_DISPONIBLE_EN_TU_CUENTA` a `backend/.env`. Reinicia Express y prueba una consulta sobre los productos instalados. La integración consume cuota del proveedor. El modelo debe ser compatible con generación de contenido y estar disponible en tu cuenta; puede ser necesario cambiar `GEMINI_MODEL` y reiniciar el backend por disponibilidad o saturación del proveedor. No hay un modelo fijo garantizado. Un 503 del proveedor puede ser temporal; la cuota de Google es independiente de los límites internos.
 - **Correo.** Añade `SMTP_HOST=HOST_SMTP`, `SMTP_PORT=587`, `SMTP_USER=USUARIO_SMTP`, `SMTP_PASS=CONTRASENA_SMTP` y `SMTP_FROM=REMITENTE_AUTORIZADO` a `backend/.env`. Mantén `FRONTEND_URL`. Usa el puerto que indique el proveedor. El router usa TLS directo en 465 y exige STARTTLS en otros puertos. Para la prueba, registra una cuenta de contraseña local con un buzón de pruebas accesible.
 - **Google.** Configura un cliente OAuth de tipo aplicación web y autoriza el origen exacto `http://localhost:5173`. Pon el mismo identificador en `GOOGLE_CLIENT_ID=ID_DEL_CLIENTE_WEB` de `backend/.env` y `VITE_GOOGLE_CLIENT_ID=ID_DEL_CLIENTE_WEB` de `frontend/.env.local`. Reinicia Express y Vite. El navegador recibe el ID público del cliente y el backend verifica la credencial contra ese mismo ID.
 
-## 7. Validar la instalación aislada
+El webhook `POST /api/stripe/webhook` verifica la firma sobre el cuerpo HTTP original. Procesa `checkout.session.completed` y `checkout.session.async_payment_succeeded`: vuelve a consultar la sesión, exige `payment_status=paid` y que exista la sesión local antes de finalizar. Comparte la finalización con el retorno del navegador para evitar duplicar el pedido y el descuento de stock. Otros eventos no generan pedidos. La cancelación administrativa no realiza un reembolso en Stripe. No usar claves ni pagos reales.
+
+## 7. Validar el procedimiento B: contenedor independiente
 
 Usa la copia nueva y el contenedor creados en los pasos anteriores. La validación necesita Docker Desktop, acceso a las dependencias y puertos libres. Crea un contenedor, un volumen, una base con catálogo y registros de prueba. Google, Stripe, Gemini y el correo requieren sus propias credenciales y pueden generar actividad en sus sistemas de pruebas. Ejecuta las operaciones sobre Docker y MySQL únicamente tras la autorización correspondiente.
 
@@ -213,5 +277,115 @@ SELECT pedido_id, producto_id, cantidad FROM lineas_pedido ORDER BY pedido_id, p
 SELECT COUNT(*) AS sesiones_con_resultado FROM sesiones_pago_stripe WHERE resultado IS NOT NULL;
 ```
 
-Al finalizar, detén los procesos de la copia de pruebas con Ctrl+C. Puedes detener únicamente el contenedor nuevo desde la terminal original con `docker stop $ngMysql`. Los datos se mantienen en el volumen con nombre de esa instancia. Si se necesita otra validación desde cero, repite el paso 3 para disponer de un contenedor y un volumen nuevos. La eliminación de recursos queda fuera de este procedimiento.
+Al finalizar, detén los procesos de la copia de pruebas con Ctrl+C. Puedes detener únicamente el contenedor nuevo desde la terminal original con `docker stop $ngMysql`. Los datos se mantienen en el volumen con nombre de esa instancia. Si se necesita otra validación desde cero, repite el paso 3.B para disponer de un contenedor y un volumen nuevos. La eliminación de recursos queda fuera de este procedimiento.
+
+## 8. Instalaciones existentes y migraciones
+
+No ejecutar el esquema definitivo sobre una base existente ni importar todos los SQL por orden alfabético. Consultar [la clasificación de scripts](backend/database/README.md).
+
+`04_migracion_recuperacion.sql` solo crea la tabla de recuperación cuando no existe. No actualiza una base antigua completa ni corrige una tabla de recuperación ya creada con otra estructura. Una instalación antigua que carezca de otros campos necesita una revisión y migración específica, fuera de estos pasos. El cambio de montajes de Compose no ejecuta migraciones sobre `mysql_datos`.
+
+No se incluyen copias privadas, archivos de entorno locales, dependencias instaladas ni `dist` en la entrega de fuentes. Conservar los tres manifiestos y lockfiles y las imágenes públicas: la administración utiliza `frontend/public/productos/`. Las reglas de Git no filtran automáticamente un ZIP creado a partir de toda la carpeta local.
+
+## 9. Comprobaciones funcionales y limitaciones conocidas
+
+Las correcciones seleccionadas han superado las comprobaciones básicas anteriores. Esta actualización documental no implica una nueva regresión ni certifica el arranque limpio del Compose modificado. Ejecutar los recorridos siguientes solo sobre datos de prueba y tras autorizar su validación.
+
+| Área | Comprobación esperada |
+|---|---|
+| Existencias | Añadir unidades hasta el límite; no permitir superarlo. El servidor comprueba stock al confirmar pedidos. |
+| Transiciones de pedidos | Pendiente → en preparación → enviado → entregado; cancelación solo desde pendiente o en preparación. Entregado y cancelado son finales. Repetir estado no repone stock; transferencias requieren confirmar pago antes de tramitar. |
+| Recuperación de contraseña | Probar con cuenta local y buzón de pruebas: validaciones, caducidad y uso único del enlace. No cambiar una cuenta importante. |
+| Categorías | Verificar listado único, incluidas categorías vacías, y coherencia de los selectores de productos. |
+| Gemini | Cinco solicitudes por minuto e IP y presupuesto diario global de 50 llamadas iniciadas. Las peticiones inválidas no gastan el presupuesto diario; una llamada iniciada lo consume aunque falle. Los contadores son por proceso, se pierden al reiniciar y el día se calcula en UTC. |
+| Catálogo | Bloquear temporalmente la consulta en DevTools y restaurarla; cambiar de ruta debe recuperar el catálogo sin errores antiguos. Distinguir vacío de error en inicio y categorías. |
+| Carrito almacenado | En un perfil de navegador desechable, comprobar JSON malformado, valores no-array y arrays mixtos. Conservar unidades válidas, precios y cantidades, incluidos productos agotados sujetos al control de stock actual. |
+| Acceso desde checkout | Iniciar sesión con contraseña y, si está configurado, Google; regresar al checkout conservando el carrito. Desde cabecera se mantiene el destino habitual al perfil. Continúa disponible la compra como invitado. |
+| HTML | Idioma `es` y un único `main` en recuperación y restablecimiento; mismos formularios y apariencia. |
+
+Limitaciones de instalación: puertos libres, Docker Desktop operativo y conectividad para descargar imágenes y paquetes. Las imágenes se mantienen en `mysql:8.4` y `adminer:latest`; no se han fijado nuevos digests ni actualizado versiones. `latest` puede resolver una imagen distinta en otro momento. El proxy `/api` descrito es el servidor de desarrollo de Vite; esta guía no configura un despliegue de producción ni un servidor para `dist`.
+
+Las integraciones requieren credenciales propias de pruebas. Sin Google, continúa el acceso local; sin SMTP no se envían correos de recuperación; sin Gemini el asistente no responde; sin Stripe de pruebas no funciona el pago con tarjeta. Las cookies locales usan `NODE_ENV=development`; un despliegue HTTPS de producción requiere su configuración específica. Los datos no confirmados del formulario de invitado no se prometen persistentes al salir al login; el carrito sí se conserva.
+
+## 10. Propuesta pendiente: validar Compose con recursos independientes
+
+**No ejecutado durante la limpieza. Requiere autorización posterior.** Este procedimiento valida el nuevo esquema automático sin reutilizar el proyecto, puertos, credenciales ni volumen habituales. No arranca el backend ni realiza una regresión funcional.
+
+Usar una terminal PowerShell nueva desde la raíz del proyecto. Los puertos de prueba serán MySQL `33385` y Adminer `18081`; comprobar que están libres. Se copia únicamente Compose y los dos SQL públicos a una carpeta temporal nueva. No se copian archivos privados. Se utiliza un nombre de proyecto aleatorio y un usuario ficticio distinto de los procedimientos A y B.
+
+```powershell
+$ngProyectoValidacion = 'ng-validacion-' + [guid]::NewGuid().ToString('N').Substring(0, 12)
+$ngDirectorioValidacion = Join-Path ([System.IO.Path]::GetTempPath()) $ngProyectoValidacion
+if (Test-Path -LiteralPath $ngDirectorioValidacion) { throw 'El directorio ya existe. Genera otro nombre.' }
+if (Get-NetTCPConnection -State Listen -LocalPort 33385,18081 -ErrorAction SilentlyContinue) {
+    throw 'Los puertos de validación están ocupados. No detener servicios existentes.'
+}
+foreach ($ngVariable in @('MYSQL_ROOT_PASSWORD','DB_USER','DB_PASSWORD')) {
+    if (Test-Path "Env:$ngVariable") { throw 'Usa una terminal sin variables de MySQL exportadas.' }
+}
+New-Item -ItemType Directory -Path (Join-Path $ngDirectorioValidacion 'database') | Out-Null
+Copy-Item -LiteralPath .\backend\database\01_esquema_definitivo.sql -Destination (Join-Path $ngDirectorioValidacion 'database')
+Copy-Item -LiteralPath .\backend\database\02_datos_demo.sql -Destination (Join-Path $ngDirectorioValidacion 'database')
+$ngComposeValidacion = (Get-Content -Raw -LiteralPath .\backend\compose.yaml).Replace('127.0.0.1:3307:3306','127.0.0.1:33385:3306').Replace('127.0.0.1:8080:8080','127.0.0.1:18081:8080')
+$ngRutaCompose = Join-Path $ngDirectorioValidacion 'compose.yaml'
+$ngRutaEntorno = Join-Path $ngDirectorioValidacion '.env.validation'
+[System.IO.File]::WriteAllText($ngRutaCompose, $ngComposeValidacion)
+```
+
+Introducir dos contraseñas desechables nuevas, diferentes y ajenas a las instalaciones actuales. Para evitar ambigüedades de interpolación en este archivo de prueba, usar al menos 16 caracteres alfanuméricos. No se imprimen ni se incluyen en el repositorio.
+
+```powershell
+$ngClaveRoot = [System.Net.NetworkCredential]::new('', (Read-Host 'Clave desechable de root para validación' -AsSecureString)).Password
+$ngClaveApp = [System.Net.NetworkCredential]::new('', (Read-Host 'Clave desechable de nexusvalidacion' -AsSecureString)).Password
+try {
+    if ($ngClaveRoot -notmatch '^[A-Za-z0-9]{16,}$' -or $ngClaveApp -notmatch '^[A-Za-z0-9]{16,}$' -or $ngClaveRoot -eq $ngClaveApp) {
+        throw 'Usa dos claves desechables diferentes de al menos 16 caracteres alfanuméricos.'
+    }
+    [System.IO.File]::WriteAllLines($ngRutaEntorno, @(
+        "MYSQL_ROOT_PASSWORD=$ngClaveRoot",
+        'DB_USER=nexusvalidacion',
+        "DB_PASSWORD=$ngClaveApp"
+    ))
+} finally {
+    Remove-Variable ngClaveRoot,ngClaveApp -ErrorAction SilentlyContinue
+}
+```
+
+Detenerse ante cualquier error antes de continuar. Conservar las claves de prueba para entrar al cliente y Adminer. La copia temporal contiene credenciales privadas de esta validación y no debe compartirse ni añadirse a la entrega.
+
+```powershell
+docker compose --env-file $ngRutaEntorno -f $ngRutaCompose -p $ngProyectoValidacion config --services
+docker compose --env-file $ngRutaEntorno -f $ngRutaCompose -p $ngProyectoValidacion up -d --wait --wait-timeout 180
+if ($LASTEXITCODE -ne 0) { throw 'La inicialización falló; revisar únicamente los recursos de validación.' }
+docker compose --env-file $ngRutaEntorno -f $ngRutaCompose -p $ngProyectoValidacion ps
+docker compose --env-file $ngRutaEntorno -f $ngRutaCompose -p $ngProyectoValidacion logs --tail 60 mysql
+docker compose --env-file $ngRutaEntorno -f $ngRutaCompose -p $ngProyectoValidacion exec mysql mysql -u nexusvalidacion -p nexusgames
+```
+
+En MySQL comprobar, sin modificar datos:
+
+```sql
+SELECT DATABASE(), CURRENT_USER();
+SHOW TABLES;
+SELECT COUNT(*) AS tablas FROM information_schema.tables WHERE table_schema = DATABASE();
+SELECT COUNT(*) AS relaciones FROM information_schema.table_constraints
+WHERE constraint_schema = DATABASE() AND constraint_type = 'FOREIGN KEY';
+SELECT COUNT(*) AS categorias FROM categorias;
+SELECT COUNT(*) AS productos FROM productos;
+SHOW GRANTS FOR CURRENT_USER();
+```
+
+Esperar nueve tablas, siete relaciones, dos categorías y seis productos. Verificar los campos del esquema definitivo con las consultas de la sección 7. En Adminer, abrir `http://localhost:18081`, servidor `mysql`, usuario `nexusvalidacion`, base `nexusgames` y su contraseña desechable.
+
+Compose no contiene `container_name`, `name` global ni nombre físico fijo para el volumen. `mysql_datos` es el nombre lógico; con `-p` se espera el volumen `${ngProyectoValidacion}_mysql_datos`. Los servicios `mysql` y `adminer` quedan dentro de ese proyecto. Los conflictos posibles son reutilizar el mismo proyecto o los puertos: el nombre aleatorio y los puertos alternativos evitan interferir con 3307/8080 y con el contenedor de 33384.
+
+Para comprobar persistencia, salir del cliente, detener y volver a arrancar solo este proyecto; repetir los recuentos, que deben permanecer iguales y sin reinicialización de los SQL:
+
+```powershell
+docker compose --env-file $ngRutaEntorno -f $ngRutaCompose -p $ngProyectoValidacion stop
+docker compose --env-file $ngRutaEntorno -f $ngRutaCompose -p $ngProyectoValidacion start --wait
+docker compose --env-file $ngRutaEntorno -f $ngRutaCompose -p $ngProyectoValidacion exec mysql mysql -u nexusvalidacion -p nexusgames
+```
+
+Al terminar, usar `stop` con los mismos argumentos para detener únicamente el proyecto de validación. No eliminar contenedores, volúmenes ni la instalación habitual; la retirada posterior de recursos de prueba requiere una decisión separada. Registrar el nombre del proyecto y la carpeta temporal para identificarlos.
 

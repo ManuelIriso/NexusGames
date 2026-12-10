@@ -60,6 +60,9 @@ function App() {
     const controlador = new AbortController();
 
     async function cargarProductos() {
+      // Cada petición empieza sin errores anteriores y con la carga activa.
+      setErrorProductos("");
+      setCargandoProductos(true);
       try {
         // GET /api/productos devuelve un array. Al guardarlo en el estado se
         // actualizan las vistas que reciben productos, fichas y stock.
@@ -77,9 +80,13 @@ function App() {
           throw new Error("El formato del catálogo no es válido.");
         }
 
-        setProductos(datos);
+        // Una petición cancelada no puede sustituir el catálogo más reciente.
+        if (!controlador.signal.aborted) {
+          setProductos(datos);
+          setErrorProductos("");
+        }
       } catch (error) {
-        if (error.name !== "AbortError") {
+        if (!controlador.signal.aborted && error.name !== "AbortError") {
           console.error("Error al cargar productos:", error);
 
           setErrorProductos(
@@ -109,7 +116,32 @@ function App() {
     try {
       const carritoGuardado = localStorage.getItem("nexusGamesCarrito");
 
-      return carritoGuardado ? JSON.parse(carritoGuardado) : [];
+      const datos = carritoGuardado ? JSON.parse(carritoGuardado) : [];
+      if (!Array.isArray(datos)) return [];
+
+      // Aceptamos números y textos numéricos de carritos antiguos, sin
+      // convertir sus valores ni alterar la agrupación de las unidades.
+      const esNumeroCompatible = (valor) =>
+        (typeof valor === "number" ||
+          (typeof valor === "string" && valor.trim() !== "")) &&
+        Number.isFinite(Number(valor));
+
+      // Solo descartamos unidades incompatibles con los cálculos y las vistas.
+      // La imagen es opcional; el stock se comprueba con el catálogo actual,
+      // por lo que un producto agotado sigue siendo un elemento válido.
+      return datos.filter(
+        (producto) =>
+          producto !== null &&
+          typeof producto === "object" &&
+          !Array.isArray(producto) &&
+          esNumeroCompatible(producto.id) &&
+          Number.isSafeInteger(Number(producto.id)) &&
+          Number(producto.id) > 0 &&
+          esNumeroCompatible(producto.precio) &&
+          Number(producto.precio) >= 0 &&
+          typeof producto.nombre === "string" &&
+          (producto.imagen == null || typeof producto.imagen === "string"),
+      );
     } catch {
       return [];
     }
@@ -147,7 +179,7 @@ function App() {
   }, [carritoAbierto]);
 
   // Persiste las unidades al cambiar el carrito. El inicializador del estado
-  // recupera el JSON al arrancar y usa una lista vacía si no puede leerlo.
+  // recupera solo unidades válidas y usa una lista vacía si no puede leerlo.
   useEffect(() => {
     localStorage.setItem("nexusGamesCarrito", JSON.stringify(carrito));
   }, [carrito]);
@@ -357,6 +389,8 @@ function App() {
                         <p role={errorProductos ? "alert" : "status"}>
                           {avisoProductos}
                         </p>
+                      ) : productos.length === 0 ? (
+                        <p role="status">No hay productos disponibles en el catálogo.</p>
                       ) : (
                         <ProductList
                           productos={productos}
@@ -374,6 +408,8 @@ function App() {
                       categoria="Juegos de mesa"
                       titulo="Juegos de mesa"
                       productos={productos}
+                      cargandoProductos={cargandoProductos}
+                      errorProductos={errorProductos}
                       agregarAlCarrito={agregarAlCarrito}
                     />
                   }
@@ -387,6 +423,8 @@ function App() {
                       categoria="Merchandising"
                       titulo="Merchandising"
                       productos={productos}
+                      cargandoProductos={cargandoProductos}
+                      errorProductos={errorProductos}
                       agregarAlCarrito={agregarAlCarrito}
                     />
                   }

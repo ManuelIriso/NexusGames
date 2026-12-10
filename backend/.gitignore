@@ -1,3 +1,5 @@
 node_modules/
+#archivo de variables de producción
 .env
+#archivo de variables de entorno local
 .env.local

@@ -14,8 +14,11 @@ services:
 
     volumes:
       - mysql_datos:/var/lib/mysql
-      - ./database/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
-      - ./database/01_autenticacion.sql:/docker-entrypoint-initdb.d/02-autenticacion.sql:ro
+      # MySQL solo ejecuta estos scripts al inicializar un directorio de datos vacío.
+      # El orden numérico crea primero el esquema y después carga el catálogo demo.
+      # Un volumen existente conserva sus datos: estos montajes no lo migran.
+      - ./database/01_esquema_definitivo.sql:/docker-entrypoint-initdb.d/01-esquema.sql:ro
+      - ./database/02_datos_demo.sql:/docker-entrypoint-initdb.d/02-datos-demo.sql:ro
 
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h localhost --silent"]

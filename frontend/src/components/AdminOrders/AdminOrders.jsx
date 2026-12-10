@@ -13,14 +13,14 @@ import {
 
 import "./AdminOrders.css";
 
-// Estados admitidos por nuestro backend.
-const ESTADOS = [
-  "pendiente",
-  "en preparación",
-  "enviado",
-  "entregado",
-  "cancelado",
-];
+// Misma política que el backend; los estados finales no admiten cambios.
+const TRANSICIONES = {
+  pendiente: ["en preparación", "cancelado"],
+  "en preparación": ["enviado", "cancelado"],
+  enviado: ["entregado"],
+  entregado: [],
+  cancelado: [],
+};
 
 // Estados que requieren confirmar la transferencia.
 const ESTADOS_TRAMITACION = [
@@ -184,6 +184,11 @@ function AdminOrders() {
       return;
     }
 
+    if (!TRANSICIONES[pedido.estado]?.includes(nuevoEstado)) {
+      setError("La transición seleccionada no está permitida.");
+      return;
+    }
+
     // Impedimos tramitar transferencias no confirmadas.
     if (
       pedido.metodoPago === "transferencia" &&
@@ -197,7 +202,7 @@ function AdminOrders() {
       return;
     }
 
-    // Una cancelación devuelve las existencias.
+    // Solo cancelamos antes del envío; reponer existencias no reembolsa el pago.
     if (nuevoEstado === "cancelado") {
       const referencia =
         `NG-${String(pedido.id).padStart(5, "0")}`;
@@ -436,6 +441,12 @@ function AdminOrders() {
               esTransferencia &&
               pedido.estadoPago !== "pagado";
 
+            // Conservamos el estado actual como referencia y solo ofrecemos
+            // destinos válidos, respetando la confirmación de transferencias.
+            const destinosPermitidos = (TRANSICIONES[pedido.estado] ?? [])
+              .filter((estado) => !transferenciaSinConfirmar ||
+                !ESTADOS_TRAMITACION.includes(estado));
+
             const puedeConfirmarPago =
               esTransferencia &&
               pedido.estadoPago === "pendiente" &&
@@ -577,10 +588,10 @@ function AdminOrders() {
                         )
                       }
                       disabled={
-                        estaCancelado || operacionEnCurso
+                        destinosPermitidos.length === 0 || operacionEnCurso
                       }
                     >
-                      {ESTADOS.map((estado) => (
+                      {[pedido.estado, ...destinosPermitidos].map((estado) => (
                         <option
                           key={estado}
                           value={estado}
@@ -601,7 +612,7 @@ function AdminOrders() {
                     className="admin-pedido-guardar"
                     onClick={() => guardarEstado(pedido)}
                     disabled={
-                      estaCancelado ||
+                      !destinosPermitidos.includes(estadoElegido) ||
                       operacionEnCurso ||
                       estadoElegido === pedido.estado ||
                       (

@@ -1,6 +1,6 @@
-/* Acceso con contraseña y con Google. Ambas opciones utilizan las rutas de authRoutes.js y navegan al perfil después de establecer la sesión. */
+/* Acceso con contraseña y con Google. Ambas opciones utilizan las rutas de authRoutes.js y regresan al checkout si se accedió desde allí; en otro caso, al perfil. */
 
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate, useLocation } from "react-router";
 import { UserRound, Eye, EyeOff } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -8,6 +8,12 @@ import "./LoginPage.css";
 
 function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+
+  // Solo autorizamos el retorno exacto al checkout; cualquier otro valor
+  // mantiene el destino habitual y nunca se usa como URL de navegación.
+  const destinoTrasLogin =
+    location.state?.volverA === "/checkout" ? "/checkout" : "/perfil";
 
   // Configuración de Google.
   const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
@@ -78,7 +84,7 @@ function LoginPage() {
         }
 
         // La sesión queda almacenada mediante una cookie protegida.
-        navigate("/perfil", { replace: true });
+        navigate(destinoTrasLogin, { replace: true });
       } catch (error) {
         console.error("Error de inicio de sesión:", error);
 
@@ -89,7 +95,7 @@ function LoginPage() {
         setEnviando(false);
       }
     },
-    [navigate],
+    [navigate, destinoTrasLogin],
   );
 
   // Inicio de sesión con correo y contraseña.

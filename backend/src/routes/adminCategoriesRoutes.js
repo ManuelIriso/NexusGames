@@ -85,7 +85,8 @@ function validarNombre(nombre) {
 // Listar categorías y número de productos
 // ==========================================
 
-// Cuenta productos por categoría. server.js registra antes otro GET para este mismo prefijo.
+// Listado único para AdminCategories y los selectores de AdminProducts.
+// LEFT JOIN conserva las categorías vacías y COUNT(p.id) devuelve cero para ellas.
 router.get("/", async (req, res) => {
   try {
     const [filas] = await pool.execute(

@@ -1,4 +1,4 @@
-/* Pantallas de solicitud de correo y cambio de contraseña. El enlace de recuperación conecta ambas pantallas mediante un token en la URL. */
+/* Pantallas de solicitud de correo y cambio de contraseña. El enlace de recuperación conecta ambas pantallas mediante un token en la URL. App aporta el único main; cada pantalla conserva su contenedor visual y su sección con título. */
 
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
@@ -51,7 +51,7 @@ export function RecuperarContrasenaPage() {
   }
 
   return (
-    <main className="recuperacion-pagina">
+    <div className="recuperacion-pagina">
       <section className="recuperacion-tarjeta">
         <Mail size={35} aria-hidden="true" />
 
@@ -99,7 +99,7 @@ export function RecuperarContrasenaPage() {
           Volver a iniciar sesión
         </Link>
       </section>
-    </main>
+    </div>
   );
 }
 
@@ -202,7 +202,7 @@ export function RestablecerContrasenaPage() {
   }
 
   return (
-    <main className="recuperacion-pagina">
+    <div className="recuperacion-pagina">
       <section className="recuperacion-tarjeta">
         <LockKeyhole size={35} aria-hidden="true" />
 
@@ -285,6 +285,6 @@ export function RestablecerContrasenaPage() {
           </>
         )}
       </section>
-    </main>
+    </div>
   );
 }

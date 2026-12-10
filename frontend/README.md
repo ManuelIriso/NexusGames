@@ -1,16 +1,25 @@
-# React + Vite
+# Frontend de Nexus Games
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Interfaz en español de la tienda: catálogo de juegos de mesa y merchandising, carrito, checkout como invitado o con cuenta, perfil, recuperación de contraseña, administración y asistente de catálogo.
 
-Currently, two official plugins are available:
+Utiliza React, React Router, Vite, CSS, Motion y Lucide. ESLint comprueba el código. Las peticiones `/api` se reenvían al backend local del puerto 3000 durante el desarrollo.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Desde esta carpeta, en PowerShell:
 
-## React Compiler
+```powershell
+npm.cmd ci
+npm.cmd run dev -- --host localhost --port 5173 --strictPort
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Abrir `http://localhost:5173`. También deben instalarse las dependencias de la raíz y del backend y prepararse MySQL siguiendo la [guía principal](../GUIA_INSTALACION.md).
 
-## Expanding the ESLint configuration
+La plantilla `.env.example` se copia a `.env.local` solo si ese archivo aún no existe. Su única variable, `VITE_GOOGLE_CLIENT_ID`, es opcional y pública; nunca incluir secretos en variables `VITE_`. Reiniciar Vite tras cambiarla.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Otros comandos disponibles:
+
+```powershell
+npm.cmd run build
+npm.cmd run lint
+```
+
+`build` genera `dist/`; `lint` ejecuta ESLint. La entrega de código fuente no necesita incluir `dist/` ni `node_modules/`. La configuración de MySQL, las integraciones y las pruebas se documentan en la guía principal; este README no sustituye ese procedimiento.

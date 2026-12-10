@@ -74,8 +74,7 @@ app.use("/api/admin/usuarios", adminUsuariosRoutes);
 
 app.use("/api/admin/imagenes", adminImagenesRoutes);
 
-// El orden es significativo: este router también declara GET /categorias
-// y responde antes del listado del router de categorías registrado después.
+// Las rutas de productos y categorías tienen endpoints separados.
 app.use("/api/admin", adminProductosRoutes);
 
 app.use("/api/admin/categorias", adminCategoriasRoutes);
