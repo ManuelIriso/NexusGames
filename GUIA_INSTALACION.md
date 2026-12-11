@@ -8,10 +8,10 @@ Esta guía prepara una instalación local desde una copia nueva del proyecto. Lo
 - Instala Docker Desktop, habilita WSL 2 y abre Docker Desktop con el motor de contenedores Linux. Comprueba los requisitos de virtualización si el motor no arranca. [Instalación de Docker Desktop en Windows](https://docs.docker.com/desktop/setup/install/windows-install/)
 - Descarga el archivo del repositorio desde GitHub y extráelo en una carpeta nueva, o clona el repositorio con Git. Conserva la estructura de carpetas. El código de administración de imágenes utiliza `frontend/public/productos/`.
 
-Desde la carpeta que contendrá el proyecto, si optas por Git, sustituye el marcador por la URL del repositorio autorizado.
+Desde la carpeta que contendrá el proyecto, clona el repositorio con una cuenta que disponga de acceso mientras su visibilidad siga siendo privada.
 
 ```powershell
-git clone "URL_DEL_REPOSITORIO" NexusGames
+git clone https://github.com/ManuelIriso/NexusGames.git NexusGames
 Set-Location .\NexusGames
 ```
 
@@ -27,10 +27,10 @@ docker version
 
 Los tres directorios tienen un `package-lock.json` en formato 3 y sus dependencias directas coinciden con el manifiesto correspondiente. `npm ci` instala las versiones bloqueadas y sustituye `node_modules` en el directorio donde se ejecuta. Requiere acceso al registro de npm si los paquetes faltan en la caché.
 
-| Directorio | Dependencias principales bloqueadas |
-|---|---|
-| Raíz | `@google/genai` 3.7.0, requiere Node ≥22 |
-| `backend` | Express 5.3.0, mysql2 3.24.6, Stripe 23.2.0, Nodemailer 10.6.2 y Google Auth Library 11.3.4. Esta última requiere Node ≥22 |
+| Directorio | Dependencias principales bloqueadas                                                                                                                                       |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Raíz       | `@google/genai` 3.7.0, requiere Node ≥22                                                                                                                                  |
+| `backend`  | Express 5.3.0, mysql2 3.24.6, Stripe 23.2.0, Nodemailer 10.6.2 y Google Auth Library 11.3.4. Esta última requiere Node ≥22                                                |
 | `frontend` | React 19.3.1, React Router 8.5.1, Vite 8.3.4 y ESLint 10.16.0. React Router requiere Node ≥22.22.0 y Node 24 también satisface los requisitos declarados de Vite y ESLint |
 
 Desde la raíz de `NexusGames`, ejecuta cada instalación en orden. Si alguna falla, detén la instalación y revisa ese paso antes de continuar.
@@ -46,12 +46,12 @@ Set-Location ..
 
 ## 3. Elegir un procedimiento de MySQL
 
-No mezclar puertos, usuarios ni volúmenes. El procedimiento B conserva la instalación aislada verificada anteriormente. La nueva inicialización automática de A se ha revisado estáticamente, pero **todavía no se ha probado funcionalmente**.
+No mezclar puertos, usuarios ni volúmenes. El procedimiento B conserva la instalación aislada verificada anteriormente. La inicialización automática de A se validó satisfactoriamente el **11/12/2026** con un proyecto Compose independiente y un volumen nuevo. Los resultados y el alcance de esta prueba se documentan en la sección 10.
 
-| Procedimiento | Puerto MySQL del equipo | Usuario de ejemplo | Datos | Adminer |
-|---|---|---|---|---|
-| A: Compose local | 3307 | `nexusapp` | Volumen `mysql_datos` del proyecto Compose | `http://localhost:8080` |
-| B: contenedor independiente | 33384 | `nexus_app` | Volumen nuevo `${ngMysql}-datos` | No se crea Adminer |
+| Procedimiento               | Puerto MySQL del equipo | Usuario de ejemplo | Datos                                      | Adminer                 |
+| --------------------------- | ----------------------- | ------------------ | ------------------------------------------ | ----------------------- |
+| A: Compose local            | 3307                    | `nexusapp`         | Volumen `mysql_datos` del proyecto Compose | `http://localhost:8080` |
+| B: contenedor independiente | 33384                   | `nexus_app`        | Volumen nuevo `${ngMysql}-datos`           | No se crea Adminer      |
 
 ### Preparar las plantillas en una copia nueva
 
@@ -258,17 +258,17 @@ Invoke-RestMethod http://localhost:3000/api/saludo
 
 El saludo verifica Express y el catálogo a través del proxy debe devolver seis productos. Continúa en el navegador:
 
-| Recorrido | Evidencia esperada |
-|---|---|
-| Catálogo y navegación | Tres productos en cada categoría, con imágenes cargadas. |
-| Registro e inicio de sesión | Alta mediante la web, perfil accesible tras iniciar sesión y redirección al cerrar sesión. Registrar cuentas ficticias. |
-| Administración | Acceso con la cuenta promovida y restricción con una cuenta cliente. |
-| Recuperación | Con SMTP de pruebas, recibir el enlace, abrirlo, cambiar la contraseña y comprobar que la anterior se rechaza. Los fallos de envío y la sustitución de enlaces siguen sujetos a las incidencias NG-B03 y NG-B04. |
-| Pedidos y existencias | Crear una transferencia ficticia. Registrar el ID del pedido, su pago pendiente y el stock anterior y posterior. Confirmar el pago desde administración y comprobar que no se vuelve a descontar stock. Cancelar otro pedido pendiente de prueba para comprobar una única reposición. |
-| Stripe en pruebas | Completar una compra con tarjeta de pruebas y Stripe CLI abierto. Comprobar el evento recibido, el pedido pagado y un solo descuento de stock. Repetir como invitado y como cliente para cubrir ambas asociaciones. |
-| Gemini y Google | Consultar el catálogo y realizar una pregunta de seguimiento. Iniciar sesión con la cuenta Google de pruebas y comprobar el perfil. |
+| Recorrido                   | Evidencia esperada                                                                                                                                                                                                                                                                    |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Catálogo y navegación       | Tres productos en cada categoría, con imágenes cargadas.                                                                                                                                                                                                                              |
+| Registro e inicio de sesión | Alta mediante la web, perfil accesible tras iniciar sesión y redirección al cerrar sesión. Registrar cuentas ficticias.                                                                                                                                                               |
+| Administración              | Acceso con la cuenta promovida y restricción con una cuenta cliente.                                                                                                                                                                                                                  |
+| Recuperación | NG-B03 y NG-B04 corregidas. La implementación actual establece una caducidad de 30 minutos, una espera mínima de 2 minutos entre solicitudes de una misma cuenta, la invalidación de enlaces anteriores al emitir uno nuevo, el uso único del token y la revocación de sesiones al restablecer la contraseña. El desarrollador confirma las pruebas funcionales de recepción del correo, restablecimiento, rechazo de enlace reutilizado y autenticación con la nueva contraseña. Los escenarios específicos de fallo SMTP y concurrencia no se han validado expresamente; estos resultados no verifican cada condición temporal ni la revocación de sesiones por separado. |
+| Pedidos y existencias       | Crear una transferencia ficticia. Registrar el ID del pedido, su pago pendiente y el stock anterior y posterior. Confirmar el pago desde administración y comprobar que no se vuelve a descontar stock. Cancelar otro pedido pendiente de prueba para comprobar una única reposición. |
+| Stripe en pruebas           | Completar una compra con tarjeta de pruebas y Stripe CLI abierto. Comprobar el evento recibido, el pedido pagado y un solo descuento de stock. Repetir como invitado y como cliente para cubrir ambas asociaciones.                                                                   |
+| Gemini y Google             | Consultar el catálogo y realizar una pregunta de seguimiento. Iniciar sesión con la cuenta Google de pruebas y comprobar el perfil.                                                                                                                                                   |
 
-Desde el cliente MySQL de la instancia aislada se pueden contrastar pedidos, existencias y el registro de Stripe sin mostrar credenciales, cotizaciones ni datos de contacto.
+Desde el cliente MySQL de la instancia aislada se pueden contrastar pedidos, existencias y el registro de Stripe sin mostrar credenciales ni datos de contacto.
 
 ```sql
 SELECT id, stock FROM productos ORDER BY id;
@@ -289,27 +289,68 @@ No se incluyen copias privadas, archivos de entorno locales, dependencias instal
 
 ## 9. Comprobaciones funcionales y limitaciones conocidas
 
-Las correcciones seleccionadas han superado las comprobaciones básicas anteriores. Esta actualización documental no implica una nueva regresión ni certifica el arranque limpio del Compose modificado. Ejecutar los recorridos siguientes solo sobre datos de prueba y tras autorizar su validación.
+Las correcciones seleccionadas han superado las comprobaciones básicas anteriores. La validación aislada de Compose del 11/12/2026 verifica el arranque limpio de MySQL y Adminer dentro del alcance de la sección 10. Es independiente de las pruebas anteriores de instalación y funcionamiento del frontend y backend y no constituye una nueva regresión de la aplicación ni de sus integraciones. Ejecutar los recorridos siguientes solo sobre datos de prueba y tras autorizar su validación.
 
-| Área | Comprobación esperada |
-|---|---|
-| Existencias | Añadir unidades hasta el límite; no permitir superarlo. El servidor comprueba stock al confirmar pedidos. |
-| Transiciones de pedidos | Pendiente → en preparación → enviado → entregado; cancelación solo desde pendiente o en preparación. Entregado y cancelado son finales. Repetir estado no repone stock; transferencias requieren confirmar pago antes de tramitar. |
-| Recuperación de contraseña | Probar con cuenta local y buzón de pruebas: validaciones, caducidad y uso único del enlace. No cambiar una cuenta importante. |
-| Categorías | Verificar listado único, incluidas categorías vacías, y coherencia de los selectores de productos. |
-| Gemini | Cinco solicitudes por minuto e IP y presupuesto diario global de 50 llamadas iniciadas. Las peticiones inválidas no gastan el presupuesto diario; una llamada iniciada lo consume aunque falle. Los contadores son por proceso, se pierden al reiniciar y el día se calcula en UTC. |
-| Catálogo | Bloquear temporalmente la consulta en DevTools y restaurarla; cambiar de ruta debe recuperar el catálogo sin errores antiguos. Distinguir vacío de error en inicio y categorías. |
-| Carrito almacenado | En un perfil de navegador desechable, comprobar JSON malformado, valores no-array y arrays mixtos. Conservar unidades válidas, precios y cantidades, incluidos productos agotados sujetos al control de stock actual. |
-| Acceso desde checkout | Iniciar sesión con contraseña y, si está configurado, Google; regresar al checkout conservando el carrito. Desde cabecera se mantiene el destino habitual al perfil. Continúa disponible la compra como invitado. |
-| HTML | Idioma `es` y un único `main` en recuperación y restablecimiento; mismos formularios y apariencia. |
+### Revisión final del backend del 11/12/2026
+
+Se eliminó `backend/src/routes/recuperacionRoutes.js` y se retiraron su importación y registro de `server.js`. Se conserva `passwordRecoveryRoutes.js` intacto como implementación definitiva. Se eliminó el middleware `express.json` duplicado, manteniendo el webhook de Stripe con `express.raw` antes del parser JSON global. También se corrigió `main` en `backend/package.json` a `src/server.js`, sin actualizar dependencias ni modificar el lockfile.
+
+En pruebas HTTP aisladas se compararon ocho casos antes y después de la limpieza, con resultados idénticos: JSON y cookies, JSON malformado, límite del cuerpo JSON, los dos endpoints de recuperación con entrada inválida y tres casos del webhook (conservación de bytes, cuerpo no válido como JSON y límite de tamaño). Se utilizó Express real y el router definitivo, con dobles de prueba para el webhook y los demás routers y con acceso a SQL y SMTP bloqueado. Estas pruebas verifican el procesamiento original del cuerpo, pero no validan por sí solas la firma real de Stripe ni el flujo completo de recuperación.
+
+El desarrollador ha confirmado ocho pruebas funcionales manuales superadas: arranque del backend, catálogo, inicio de sesión, recepción del correo de recuperación, restablecimiento de contraseña, rechazo de enlace reutilizado, autenticación con la nueva contraseña y pago de prueba mediante Stripe con recepción del webhook. Estos resultados se documentan a partir de su confirmación; no son nuevas ejecuciones realizadas durante esta actualización documental. Los escenarios específicos de fallo SMTP y concurrencia siguen sin validación expresa.
+
+### Recorridos de comprobación y limitaciones
+
+| Área                       | Comprobación esperada                                                                                                                                                                                                                                                               |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Existencias                | Añadir unidades hasta el límite; no permitir superarlo. El servidor comprueba stock al confirmar pedidos.                                                                                                                                                                           |
+| Transiciones de pedidos    | Pendiente → en preparación → enviado → entregado; cancelación solo desde pendiente o en preparación. Entregado y cancelado son finales. Repetir estado no repone stock; transferencias requieren confirmar pago antes de tramitar.                                                  |
+| Recuperación de contraseña | Probar con cuenta local y buzón de pruebas: validaciones, caducidad y uso único del enlace. No cambiar una cuenta importante.                                                                                                                                                       |
+| Categorías                 | Verificar listado único, incluidas categorías vacías, y coherencia de los selectores de productos.                                                                                                                                                                                  |
+| Gemini                     | Cinco solicitudes por minuto e IP y presupuesto diario global de 50 llamadas iniciadas. Las peticiones inválidas no gastan el presupuesto diario; una llamada iniciada lo consume aunque falle. Los contadores son por proceso, se pierden al reiniciar y el día se calcula en UTC. |
+| Catálogo                   | Bloquear temporalmente la consulta en DevTools y restaurarla; cambiar de ruta debe recuperar el catálogo sin errores antiguos. Distinguir vacío de error en inicio y categorías.                                                                                                    |
+| Carrito almacenado         | En un perfil de navegador desechable, comprobar JSON malformado, valores no-array y arrays mixtos. Conservar unidades válidas, precios y cantidades, incluidos productos agotados sujetos al control de stock actual.                                                               |
+| Acceso desde checkout      | Iniciar sesión con contraseña y, si está configurado, Google; regresar al checkout conservando el carrito. Desde cabecera se mantiene el destino habitual al perfil. Continúa disponible la compra como invitado.                                                                   |
+| HTML                       | Idioma `es` y un único `main` en recuperación y restablecimiento; mismos formularios y apariencia.                                                                                                                                                                                  |
 
 Limitaciones de instalación: puertos libres, Docker Desktop operativo y conectividad para descargar imágenes y paquetes. Las imágenes se mantienen en `mysql:8.4` y `adminer:latest`; no se han fijado nuevos digests ni actualizado versiones. `latest` puede resolver una imagen distinta en otro momento. El proxy `/api` descrito es el servidor de desarrollo de Vite; esta guía no configura un despliegue de producción ni un servidor para `dist`.
 
 Las integraciones requieren credenciales propias de pruebas. Sin Google, continúa el acceso local; sin SMTP no se envían correos de recuperación; sin Gemini el asistente no responde; sin Stripe de pruebas no funciona el pago con tarjeta. Las cookies locales usan `NODE_ENV=development`; un despliegue HTTPS de producción requiere su configuración específica. Los datos no confirmados del formulario de invitado no se prometen persistentes al salir al login; el carrito sí se conserva.
 
-## 10. Propuesta pendiente: validar Compose con recursos independientes
+## 10. Validación satisfactoria de Compose con recursos independientes
 
-**No ejecutado durante la limpieza. Requiere autorización posterior.** Este procedimiento valida el nuevo esquema automático sin reutilizar el proyecto, puertos, credenciales ni volumen habituales. No arranca el backend ni realiza una regresión funcional.
+**Realizada satisfactoriamente el 11/12/2026: 16 comprobaciones superadas**, sobre el commit `ceff1de83e0238bf46d15c44263a5b42109aff7e`. Se utilizó el proyecto `ng-validacion-fd976ac44897`, con credenciales exclusivas de demostración, puertos locales `33385` y `18081` y un volumen nuevo. La copia temporal de Compose solo cambió esos puertos; los dos SQL se copiaron sin cambios y se montaron en modo de solo lectura. Se utilizaron imágenes disponibles localmente con `--pull never`, sin consumir servicios externos ni realizar pagos.
+
+La prueba se ejecutó con **MySQL 8.4.13**, **Docker Compose 5.7.1** y Docker Engine 29.9.3. Las etiquetas `mysql:8.4` y `adminer:latest` siguen sin fijarse por digest, por lo que este resultado corresponde a las imágenes utilizadas, cuyos identificadores se conservaron en las evidencias.
+
+| N.º | Comprobación                                      | Resultado obtenido                                                                                                                                                            |
+| --- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Configuración definitiva de Compose               | Original y copia aislada válidos mediante `config --quiet`.                                                                                                                   |
+| 2   | Plantillas de variables de entorno                | Verificadas `backend/.env.example` y `frontend/.env.example`, sin leer los `.env` privados.                                                                                   |
+| 3   | Instancia aislada y volumen nuevo                 | Proyecto independiente y volumen creado desde cero, sin reutilizar el habitual.                                                                                               |
+| 4   | Ejecución automática del esquema                  | Confirmada en los logs para `01-esquema.sql`.                                                                                                                                 |
+| 5   | Ejecución automática del catálogo                 | Confirmada en los logs para `02-datos-demo.sql`, después del esquema.                                                                                                         |
+| 6   | Salud de MySQL                                    | Estado `healthy` antes y después del reinicio.                                                                                                                                |
+| 7   | Tablas                                            | 9 tablas base.                                                                                                                                                                |
+| 8   | Campos                                            | 70 campos, con sus definiciones consultadas.                                                                                                                                  |
+| 9   | Claves primarias                                  | 9 restricciones `PRIMARY KEY`.                                                                                                                                                |
+| 10  | Claves foráneas                                   | 7 restricciones y sus relaciones verificadas; `foreign_key_checks=1`.                                                                                                         |
+| 11  | Categorías de demostración                        | 2: Juegos de mesa y Merchandising.                                                                                                                                            |
+| 12  | Productos de demostración                         | 6, distribuidos en 3 por categoría.                                                                                                                                           |
+| 13  | Disponibilidad de Adminer                         | HTTP 200 y formulario presente en `http://127.0.0.1:18081`.                                                                                                                   |
+| 14  | Reinicio aislado                                  | Parada y arranque exclusivos del proyecto de validación.                                                                                                                      |
+| 15  | Persistencia sin duplicaciones                    | Consultas y volcado completo idénticos antes y después; los SQL no volvieron a ejecutarse.                                                                                    |
+| 16  | Integridad del entorno habitual y del repositorio | Contenedores habituales sin cambios en identidad, arranque, reinicios, montajes y puertos; 122 archivos versionados con SHA-256 idéntico y Git limpio al finalizar la prueba. |
+
+Esta validación cubre la instalación limpia de MySQL y Adminer y la persistencia del esquema y catálogo. Se mantiene diferenciada de las pruebas anteriores de instalación y funcionamiento del frontend y backend: no se arrancaron sus procesos ni se repitieron sus recorridos funcionales o integraciones externas. No se detectaron fallos funcionales de inicialización o persistencia. Las incidencias operativas de permisos, ejecución de PowerShell y captura de logs se resolvieron en el entorno de validación, sin modificar el proyecto.
+
+Al terminar la prueba se detuvieron los servicios aislados y se conservó el volumen, pendiente de autorización para retirarlo. Las evidencias se guardaron en un directorio de evidencias situado fuera del repositorio. Cualquier archivo de credenciales, incluido `.env.validation`, queda excluido de la entrega.
+
+Tras aceptar los resultados y autorizar expresamente la retirada, el 11/12/2026 se eliminaron exclusivamente los dos contenedores, la red `ng-validacion-fd976ac44897_default` y el volumen `ng-validacion-fd976ac44897_mysql_datos`. Se comprobaron previamente sus identificadores, nombres, etiquetas de pertenencia al proyecto y el uso del volumen. Las evidencias se conservaron; los contenedores habituales y `backend_mysql_datos` permanecieron intactos. No quedan recursos Docker de ese proyecto temporal.
+
+### Procedimiento para repetir la validación
+
+Los pasos siguientes preparan una nueva prueba independiente; no reutilizar los recursos de una ejecución anterior. Este procedimiento valida el esquema automático sin reutilizar el proyecto, puertos, credenciales ni volumen habituales. No arranca el backend ni realiza una regresión funcional.
 
 Usar una terminal PowerShell nueva desde la raíz del proyecto. Los puertos de prueba serán MySQL `33385` y Adminer `18081`; comprobar que están libres. Se copia únicamente Compose y los dos SQL públicos a una carpeta temporal nueva. No se copian archivos privados. Se utiliza un nombre de proyecto aleatorio y un usuario ficticio distinto de los procedimientos A y B.
 
@@ -388,4 +429,3 @@ docker compose --env-file $ngRutaEntorno -f $ngRutaCompose -p $ngProyectoValidac
 ```
 
 Al terminar, usar `stop` con los mismos argumentos para detener únicamente el proyecto de validación. No eliminar contenedores, volúmenes ni la instalación habitual; la retirada posterior de recursos de prueba requiere una decisión separada. Registrar el nombre del proyecto y la carpeta temporal para identificarlos.
-

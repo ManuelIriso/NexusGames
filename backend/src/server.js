@@ -9,7 +9,6 @@ import productosRoutes from "./routes/productosRoutes.js";
 import pedidosRoutes from "./routes/pedidosRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
 import direccionesRoutes from "./routes/direccionesRoutes.js";
-import recuperacionRoutes from "./routes/recuperacionRoutes.js";
 import adminProductosRoutes from "./routes/adminProductosRoutes.js";
 import adminPedidosRoutes from "./routes/adminPedidosRoutes.js";
 import adminCategoriasRoutes from "./routes/adminCategoriesRoutes.js";
@@ -37,9 +36,6 @@ app.use(express.json({ limit: "100kb" }));
 // Puerto del servidor.
 const PORT = process.env.PORT || 3000;
 
-// Permitimos recibir datos JSON desde React.
-app.use(express.json({ limit: "100kb" }));
-
 // Permitimos leer las cookies de las sesiones.
 // Los routers de sesión leen req.cookies después de este middleware.
 app.use(cookieParser());
@@ -60,13 +56,11 @@ app.use("/api/pedidos", pedidosRoutes);
 // API de autenticación de usuarios.
 app.use("/api/auth", authRoutes);
 
-// Este router atiende las rutas de recuperación antes de recuperacionRoutes.
+// Recuperación de contraseñas mediante enlaces temporales enviados por correo.
 app.use("/api/auth", passwordRecoveryRoutes);
 
 // API de direcciones del usuario autenticado.
 app.use("/api/direcciones", direccionesRoutes);
-
-app.use("/api/auth", recuperacionRoutes);
 
 app.use("/api/admin/pedidos", adminPedidosRoutes);
 

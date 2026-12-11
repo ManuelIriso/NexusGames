@@ -129,7 +129,7 @@ CREATE TABLE `sesiones_pago_stripe` (
 
 -- Solicitudes temporales de recuperación. El hash identifica el enlace y su caducidad.
 -- El identificador numérico mantiene la compatibilidad con las consultas por id.
--- El valor predeterminado de creado_en permite también las inserciones del router alternativo.
+-- El valor predeterminado de creado_en registra la fecha de solicitud cuando el router de recuperación omite este campo al insertar.
 CREATE TABLE recuperaciones_contrasena (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   usuario_id INT NOT NULL,
